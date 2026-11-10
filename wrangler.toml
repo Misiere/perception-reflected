@@ -1,0 +1,8 @@
+# Cloudflare Pages settings. The site is the static files in ./public (made by ./publish.sh);
+# functions/api/ask.js is the AI guide, which uses Cloudflare's free Workers AI through the binding below.
+name = "perceptionreflected"
+pages_build_output_dir = "./public"
+compatibility_date = "2026-10-01"
+
+[ai]
+binding = "AI"

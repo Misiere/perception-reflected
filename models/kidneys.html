@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nephron solute tracker · PerceptionReflected</title>
+<meta name="description" content="Follow water, salts, glucose, urea and drugs along the nephron, with ADH, aldosterone, hydration and diuretics: a calibrated teaching model with 1D, 2D and table views.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400&family=Raleway:wght@400&display=swap">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#000;color:#f2f2f2;font:16px/1.5 "Times New Roman",serif}
+header{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:baseline;padding:16px 22px 6px;border-bottom:1px solid #222}
+header h1{font:200 28px Poppins,sans-serif;margin:0}header a{color:#ccc;font:13px Raleway,sans-serif;text-decoration:none}header a:hover{color:#b9e3e6}
+main{padding:16px 22px 40px;max-width:1500px;margin:0 auto}
+.lede{color:#bbb;max-width:75ch;margin:0 0 14px}
+#book{max-width:75ch;margin-top:24px;border-top:1px solid #222;padding-top:12px}#book h2{font:300 22px Poppins,sans-serif;margin:8px 0}#book p{color:#ddd}
+#pages{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}#pages button{background:#16171b;color:#ddd;border:1px solid #3a3b40;padding:5px 10px;font:13px Raleway,sans-serif;cursor:pointer}
+#pages button[aria-pressed=true]{border-color:#b9e3e6;color:#b9e3e6}
+</style></head><body>
+<header><a href="../models.html">← Models</a><h1>Nephron solute tracker</h1><a href="concourse.html">Walk through it in Biochem City's Nephron Park →</a></header>
+<main>
+<p class="lede">Choose what goes in the intake hopper, then set hydration, glucose, hormones and drugs. The 1D profile follows one substance along the nephron; the 2D view shows the whole nephron in cortex and medulla, with tube width for flow, colour for osmolality and arrows for what is reabsorbed. Tap a segment to read about it.</p>
+<div id="console"></div>
+<section id="book" aria-live="polite"><div id="pages" role="group" aria-label="Field guide pages"></div><article id="page"></article></section>
+</main>
+<script type="module">
+import { mountConsole, CONSOLE_CSS } from "./nephron/console.js";
+import { NEPHRON_BOOK } from "./nephron/book.js";
+document.head.append(Object.assign(document.createElement("style"), { textContent: CONSOLE_CSS }));
+const pages = document.getElementById("pages"), page = document.getElementById("page");
+function open(id) { const b = NEPHRON_BOOK[id]; if (!b) return; page.replaceChildren(Object.assign(document.createElement("h2"), { textContent: b.title }), ...b.body.map(t => Object.assign(document.createElement("p"), { textContent: t })));
+  pages.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x.dataset.id === id)); }
+for (const [id, b] of Object.entries(NEPHRON_BOOK)) { const x = document.createElement("button"); x.type = "button"; x.dataset.id = id; x.textContent = b.title; x.onclick = () => open(id); pages.append(x); }
+mountConsole(document.getElementById("console"), { onBook: id => { open(id); document.getElementById("book").scrollIntoView({ behavior: "smooth" }); } });
+open("model");
+</script>
+</body></html>

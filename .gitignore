@@ -1,0 +1,38 @@
+# macOS metadata and editor state
+.DS_Store
+._*
+.claude/
+
+# Local credentials and configuration
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.pem
+*.key
+*.p12
+*.pfx
+id_ed25519
+id_rsa
+credentials.json
+secrets.json
+secrets/
+*.token
+*-token
+
+# Dependencies and caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+node_modules/
+
+# Generated deployment and local build inputs
+/public/
+/.wrangler/
+/adaptive_digital_brain.zip
+/_build/blackbox-classic/adb/
+/_build/blackbox-classic/data/
+/_build/blackbox-classic/pkg/
+/_build/blackbox-classic/bb.json

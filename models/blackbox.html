@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Black Box · PerceptionReflected</title>
+<meta name="description" content="A real brain atlas (MNI152) showing tau spread by Braak stage, with 3D and slice views, ROI tools, DTI tracts and a digital-twin forecast.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@200;400&family=Raleway:wght@400&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font:14px/1.45 "Times New Roman",Times,serif}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hint{position:fixed;left:14px;top:12px;font:200 13px Poppins,sans-serif;color:#9a9a9a;pointer-events:none}
+#hint b{font-weight:400;color:#fff}
+#hint a,#hint button{pointer-events:auto;color:#ccc}#hint button{background:none;border:1px solid #555;font:inherit;padding:1px 8px;cursor:pointer}#hint a:hover{color:#ffb347}
+#loading{position:fixed;inset:0;display:grid;place-items:center;color:#aaa;font:200 18px Poppins,sans-serif;pointer-events:none}
+#chat{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);width:min(620px,calc(100% - 28px));z-index:5}
+#answer{background:#000d;border:1px solid #333;padding:10px 12px;margin-bottom:6px;max-height:34vh;overflow:auto;white-space:pre-wrap;display:none}
+#answer small{display:block;color:#888;margin-top:6px}
+#answer{padding-right:30px}#ansX{display:none;position:absolute;right:4px;top:2px;background:none;border:0;color:#aaa;font:20px/1 sans-serif;padding:4px 8px;cursor:pointer}#ansX:hover{color:#fff}#answer[style*="block"]~#ansX{display:block}
+#chat form{display:flex;border:1px solid #fff;background:#000c}
+#q{flex:1;background:transparent;border:0;color:#fff;font:15px "Times New Roman",serif;padding:10px 12px;outline:none}
+#chat button{background:#fff;color:#000;border:0;font:400 13px Raleway,sans-serif;padding:0 16px;cursor:pointer}
+#menu{position:fixed;z-index:20;min-width:190px;background:#0b0b0b;border:1px solid #444;padding:4px 0;font:400 12.5px Raleway,sans-serif;display:none;box-shadow:0 6px 24px #000a}
+#menu .item{position:relative;padding:6px 14px 6px 12px;cursor:pointer;display:flex;justify-content:space-between;gap:14px;white-space:nowrap}
+#menu .item:hover,#menu .item:focus{background:#222;outline:none}
+#menu .on{color:#ffb347}
+#menu .sub{position:absolute;left:100%;top:-5px;min-width:200px;background:#0b0b0b;border:1px solid #444;padding:4px 0;display:none}
+#menu .item:hover>.sub,#menu .item:focus-within>.sub{display:block}
+#menu hr{border:0;border-top:1px solid #2a2a2a;margin:4px 0}
+#menu .row{padding:6px 12px;display:flex;align-items:center;gap:8px}
+#menu input[type=range]{width:120px}
+#card{position:fixed;right:14px;top:12px;width:min(300px,45vw);background:#000c;border:1px solid #333;padding:10px 12px;display:none;z-index:4}
+#card h3{font:200 16px Poppins,sans-serif;margin:0 0 4px}#card p{margin:3px 0;color:#bbb}
+#oned{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;width:min(820px,calc(100% - 28px));height:210px;background:#000d;border:1px solid #333;display:none;z-index:4}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#fff;color:#000;font:400 13px Raleway,sans-serif;padding:6px 12px;display:none;z-index:30}
+#file{display:none}
+#regionLink a{color:#ccc}#regionLink a:hover{color:#ffb347}
+#pk{position:fixed;left:14px;top:44px;width:min(600px,calc(100% - 28px));max-height:calc(100vh - 130px);overflow:auto;background:#000e;border:1px solid #333;padding:10px 12px;z-index:6;display:none;font:13px/1.45 Raleway,sans-serif}
+#pk h3{font:200 17px Poppins,sans-serif;margin:0 28px 6px 0}
+#pk canvas{width:100%;height:auto;display:block;background:#050505;border:1px solid #1d1d1d}
+#pk .ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:10px 0 6px}
+#pk label{display:flex;flex-direction:column;gap:3px;color:#9a9a9a}
+#pk select,#pk input[type=number]{background:#111;color:#fff;border:1px solid #444;font:inherit;padding:3px 4px;width:100%}
+#pk .k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:4px 0 8px}
+#pk output{color:#fff}
+#pkOut{color:#e8e8e8;margin:6px 0;font-variant-numeric:tabular-nums}
+#pk details{color:#bbb;margin-top:6px}#pk summary{cursor:pointer;color:#ddd}#pk details p{margin:6px 0}#pk a{color:#ccc}
+#pkX{position:absolute;right:6px;top:4px;background:none;border:0;color:#aaa;font:20px/1 sans-serif;padding:4px 8px;cursor:pointer}#pkX:hover{color:#fff}
+@media (max-width:560px){#pk .ctl,#pk .k{grid-template-columns:1fr 1fr}}
+</style></head>
+<body>
+<canvas id="gl"></canvas>
+<div id="hint"><a id="home" href="../models.html">← Models</a> · <b>Black Box</b> · <button id="menuBtn" aria-haspopup="menu">☰ Options</button> or right-click · <a href="blackbox-classic.html">classic</a></div>
+<div id="loading">Loading brain…</div>
+<div id="card" aria-live="polite"><h3 id="region"></h3><p id="regionMeta"></p><p id="regionInfo"></p><p id="regionLink"></p></div>
+<div id="pk" role="dialog" aria-label="Tau-PET tracer kinetics simulator">
+  <button id="pkX" type="button" aria-label="Close simulator">×</button>
+  <h3>Tau-PET kinetics · flortaucipir</h3>
+  <canvas id="pkc" width="1160" height="460" aria-label="Simulated time–activity curves and SUVR over time"></canvas>
+  <div class="ctl">
+    <label for="pkG">Group (Barret et al. 2017 means)<select id="pkG"><option value="AD">Alzheimer's disease (n = 8)</option><option value="AHV">Older, healthy (n = 4)</option><option value="YHV">Young, healthy (n = 4)</option></select></label>
+    <label for="pkR">Target region<select id="pkR"><option value="lt">Lateral temporal</option><option value="mt">Mesial temporal</option><option value="fr">Frontal</option><option value="pa">Parietal</option><option value="oc">Occipital</option></select></label>
+    <label for="pkB">Tau binding: k3 × <output id="pkBo">1.00</output><input type="range" id="pkB" min="0" max="3" step="0.05" value="1"></label>
+    <label for="pkF">Blood flow: K1 and k2 × <output id="pkFo">1.00</output><input type="range" id="pkF" min="0.6" max="1.4" step="0.02" value="1"></label>
+    <label for="pkW">SUVR window<select id="pkW"><option value="80,100">80–100 min (standard)</option><option value="110,130">110–130 min</option><option value="160,180">160–180 min</option></select></label>
+    <label>Reference region<span style="color:#fff">Cerebellar cortex, same group</span></label>
+  </div>
+  <div class="k">
+    <label for="pkK1">K1 (mL/cm³/min)<input type="number" id="pkK1" step="0.01" min="0.01"></label>
+    <label for="pkk2">k2 (/min)<input type="number" id="pkk2" step="0.001" min="0.001"></label>
+    <label for="pkk3">k3 (/min)<input type="number" id="pkk3" step="0.001" min="0"></label>
+    <label for="pkk4">k4 (/min)<input type="number" id="pkk4" step="0.001" min="0.001"></label>
+  </div>
+  <p id="pkOut" aria-live="polite"></p>
+  <details><summary>Method, evidence and limits</summary>
+    <p><b>Model.</b> Reversible two-tissue compartment model with 5% blood volume, the model Barret et al. found fits flortaucipir over 210 minutes (the one-tissue model fit poorly). Rate constants are their group means from arterial-input scans (Table 2, 130 min of data, 16 people). k3 and k4 were the least well determined (errors up to about 25%); their ratio k3/k4 is more reliable. Type your own values into K1–k4 to test other estimates.</p>
+    <p><b>Assumption.</b> The paper shows the measured plasma curve only as a figure, so this uses a generic plasma shape (Feng et al. 1993) times a parent fraction set to the reported 17.3% at 90 minutes. With the Alzheimer's · lateral temporal defaults it gives a +16% SUVR rise from 80–100 to 110–130 min and +36% by 160–180 min; Barret reported about +20% and +30%. Treat absolute values as illustrative.</p>
+    <p><b>What the numbers mean.</b> True DVR is V<sub>T</sub>(target) / V<sub>T</sub>(reference) at equilibrium; BP<sub>ND</sub> = DVR − 1. In Alzheimer's the SUVR keeps rising for over three hours (no equilibrium), so it depends on scan timing and on blood flow even when tau is unchanged; that is why trials fix the window. SUVRs also depend on the target and reference regions and the processing pipeline, so values from different studies are not interchangeable; the CenTauR scale (Villemagne et al. 2023; Leuzy et al. 2024) is the effort to put tracers on one scale.</p>
+    <p><b>What tau PET cannot show.</b> It is an aggregate, tracer-dependent signal: it does not identify which cells or cell compartments hold tau, or which molecular form. Off-target binding (for flortaucipir, basal ganglia and choroid plexus; Barret found different putamen kinetics, with k4 about double) and partial-volume loss in atrophied cortex both distort regional values.</p>
+    <p><b>Clinical context.</b> In the 2024 Alzheimer's Association criteria, tau PET is a later-changing Core 2 biomarker used for staging: stage A (amyloid positive, tau PET negative), B (tau limited to medial temporal lobe), C (moderate neocortical uptake), D (high neocortical uptake), without fixed numeric cut-points (Jack et al. 2024). Among 1,325 cognitively unimpaired people, progression to mild cognitive impairment was much more likely with amyloid plus neocortical tau (HR 19.2, 95% CI 10.9–33.7) or medial temporal tau (HR 14.6, 8.1–26.4) than with neither (Ossenkoppele et al. 2022). TRAILBLAZER-ALZ 2 (1,736 people) enrolled by tau PET level; donanemab slowed decline at 76 weeks in the low/medium tau group (iADRS change −6.02 vs −9.27 on placebo; Sims et al. 2023). In cognitively unimpaired people with high amyloid (≥ 68 Centiloid), flortaucipir signal in an Alzheimer's meta-region rose about 0.02–0.03 SUVR per year faster than in lower-amyloid groups (Knopman et al. 2021).</p>
+    <p><b>Sources.</b> Barret O et al. J Nucl Med 2017;58:1124–31 · Feng D et al. Int J Biomed Comput 1993;32:95–110 · Jack CR Jr et al. Alzheimers Dement 2024;20:5143–69 · Ossenkoppele R et al. Nat Med 2022;28:2381–7 · Sims JR et al. JAMA 2023;330:512–27 · Knopman DS et al. JAMA Neurol 2021;78:217–28 · Villemagne VL et al. Alzheimers Dement (Amst) 2023 · Leuzy A et al. 2024 (CenTauR). Background reading: <a href="https://radiologykey.com/compartmental-modeling-in-pet-kinetics/" target="_blank" rel="noopener">compartmental modeling in PET (Radiology Key)</a>. Teaching tool, not for clinical or research decisions.</p>
+  </details>
+</div>
+<canvas id="oned" width="1640" height="420" aria-label="1D profile"></canvas>
+<div id="toast"></div>
+<div id="chat"><div id="answer" aria-live="polite"></div><button id="ansX" type="button" aria-label="Close answer">×</button>
+  <form id="ask"><input id="q" placeholder="Ask about the brain, tau, a region, or say “use the cerebellum atlas”…" aria-label="Ask the guide" autocomplete="off"><button>Ask</button></form></div>
+<div id="menu" role="menu"></div>
+<input type="file" id="file" accept=".nii,.nii.gz,.gz,.mgz">
+
+<script src="../assets/ask.js"></script>
+<script type="module">
+import { Niivue, NVImage, SLICE_TYPE } from "https://cdn.jsdelivr.net/npm/@niivue/niivue@0.69.0/+esm";
+const MAIN = "https://cdn.jsdelivr.net/gh/niivue/niivue@ee9aefce6ce0/packages/niivue/demos/images/";
+const DEMO = "https://cdn.jsdelivr.net/gh/niivue/niivue-demo-images@f6f98294c1fa/";
+const $ = id => document.getElementById(id);
+const toast = t => { $("toast").textContent = t; $("toast").style.display = "block"; clearTimeout(toast.h); toast.h = setTimeout(() => $("toast").style.display = "none", 2600); };
+
+const ATLASES = {
+  aal:        { name: "AAL (whole brain)", files: [MAIN + "aal.nii.gz"], lut: MAIN + "aal.json", staging: "aal", use: "general cortical and subcortical anatomy; Braak staging approximated on AAL" },
+  julich:     { name: "Julich-Brain 3.1", files: [DEMO + "Juelich31/JulichBrainAtlas31_LH.nii.gz", DEMO + "Juelich31/JulichBrainAtlas31_RH.nii.gz"], lut: DEMO + "Juelich31/Julich.json", staging: "julich", use: "cytoarchitectonic areas incl. entorhinal and hippocampal subfields; best for early Braak stages" },
+  cit168:     { name: "CIT168 subcortical", files: [DEMO + "CIT168/CIT168.nii.gz"], lut: DEMO + "CIT168/CIT168.json", staging: null, use: "basal ganglia, amygdala nuclei, substantia nigra; tau-tracer off-target sites" },
+  cerebellum: { name: "Cerebellar lobules", files: [DEMO + "Cerebellum/atl-Anatom.nii.gz"], lut: "https://raw.githubusercontent.com/niivue/niivue-demo-images/f6f98294c1fa89a3a32e8a44eab92368374150a0/Cerebellum/atl-Anatom.json", staging: null, use: "cerebellar lobules; inferior cerebellar gray matter is the tau-PET reference region" },
+  pd25:       { name: "PD25 subcortical nuclei", files: [DEMO + "PD25/PD25-subcortical-1mm.nii.gz"], lut: DEMO + "PD25/PD25-subcortical.json", staging: null, use: "substantia nigra, red nucleus, subthalamic nucleus" },
+};
+const RULES = {
+  aal: [[2, /^(Hippocampus|ParaHippocampal)/], [3, /^(Amygdala|Fusiform|Lingual)/], [4, /^(Temporal_Inf|Temporal_Mid|Temporal_Pole|Insula|Cingulum)/],
+        [5, /^(Frontal|Rectus|Olfactory|Parietal|Angular|SupraMarginal|Precuneus|Temporal_Sup|Occipital_Mid|Occipital_Inf)/],
+        [6, /^(Calcarine|Cuneus|Occipital_Sup|Precentral|Postcentral|Paracentral|Heschl|Supp_Motor_Area|Rolandic_Oper)/]],
+  julich: [[1, /Entorhinal|\bEC\b|TransEntorhinal|TE-?35|perirhinal/i], [2, /CA[1-4]|\bDG\b|Subiculum|HATA|Hippocamp/i],
+           [3, /Amygdal|\bFG[1-4]\b|Fusiform|Parahippocamp|hOc3v|Lingual/i], [4, /\bTE ?[1-5]|Temporal|Insula|\bId[1-9]|\bIg[1-3]|Cingul|\bp24|\bs24|\bs32|\b25\b|\b33\b/i],
+           [6, /hOc1|V1\b|Area 3a|Area 3b|Area 1 |Area 2 |Area 4a|Area 4p|\(PostCG\)|\(PreCG\)|TE 1\.[0-2]|HESCHL/i], [5, /./]],
+};
+const STAGES = ["0 · Locus coeruleus (brainstem; not in these atlases)", "I · Transentorhinal", "II · Entorhinal / hippocampus", "III · Limbic: parahippocampal, fusiform, lingual, amygdala",
+  "IV · Temporal neocortex, insula, cingulate", "V · Association neocortex", "VI · Primary sensory, motor and visual cortex"];
+const INFO = [
+  [/Entorhinal|ParaHippocampal|\bEC\b/i, "Entorhinal / parahippocampal cortex: gateway between neocortex and hippocampus; tau appears here first (Braak I–II)."],
+  [/Hippocamp|CA[1-4]|\bDG\b|Subiculum/i, "Hippocampus: forms new episodic memories; with the entorhinal cortex, one of the first places tau tangles appear."],
+  [/Amygdal/i, "Amygdala: emotion and threat processing; involved early (Braak III)."], [/Fusiform|\bFG\d/i, "Fusiform gyrus: faces, objects, word forms."],
+  [/Lingual/i, "Lingual gyrus: visual processing, scene memory."], [/Temporal|\bTE ?\d/i, "Temporal cortex: language comprehension, semantic memory, hearing."],
+  [/Insula|\bI[dg]\d/i, "Insula: interoception, taste, autonomic control."], [/Cingul/i, "Cingulate cortex: attention, emotion, error monitoring."],
+  [/Frontal|Rectus|Olfactory/i, "Frontal cortex: planning, working memory, behavior control; reached in Braak V."],
+  [/Parietal|Angular|SupraMarginal|Precuneus|\(IPL\)|\(SPL\)/i, "Parietal cortex: spatial attention, body map, reading and calculation."],
+  [/Occipital|Calcarine|Cuneus|hOc/i, "Occipital cortex: vision; primary visual cortex is among the last regions affected."],
+  [/Precentral|Postcentral|Paracentral|Supp_Motor|Rolandic|Area [34]|PostCG|PreCG/i, "Sensorimotor cortex: movement and touch; spared until Braak VI."],
+  [/Cerebel|Vermis|Crus|_I_IV|_V$|_VI|_VII|_VIII|_IX|_X$|Left_|Right_/i, "Cerebellum: timing and coordination. Largely spared by tau, which is why (inferior) cerebellar gray matter is the tau-PET reference region."],
+  [/Thalam|Pulvinar/i, "Thalamus: sensory relay and gating."], [/Caudate|Putamen|Pallid|Accumbens|GP[ei]|Striat/i, "Basal ganglia: movement and reward loops; a common off-target site for some tau tracers."],
+  [/Nigra|\bSN\b|Red|RN\b|Subthalamic|STN/i, "Midbrain nuclei (substantia nigra, red nucleus, subthalamic nucleus): movement control; degenerate in Parkinson's disease."],
+];
+const PICK = [[/cerebell|reference region|lobule/i, "cerebellum"], [/nigra|parkinson|subthalamic|red nucleus/i, "pd25"], [/basal ganglia|putamen|caudate|striat|pallid|off-target|subcortical/i, "cit168"],
+  [/entorhinal|hippocamp|subfield|earliest|first|cytoarch|julich/i, "julich"], [/whole brain|lobe|aal/i, "aal"]];
+const infoOf = n => (INFO.find(([re]) => re.test(n || "")) || [null, ""])[1];
+const pickAtlas = q => (PICK.find(([re]) => re.test(q)) || [null, null])[1];
+// region names people type → atlas label pattern (offline guide); specific before general
+const REGION_Q = [[/entorhinal/, /Entorhinal|ParaHippocampal/i], [/parahippocamp/, /Parahippocamp/i], [/hippocamp/, /Hippocamp|CA1/i], [/amygdal/, /Amygdal/i],
+  [/fusiform/, /Fusiform|FG\d/i], [/lingual/, /Lingual/i], [/insula/, /Insula/i], [/cingul/, /Cingul/i], [/temporal/, /Temporal/i], [/precuneus/, /Precuneus/i],
+  [/parietal/, /Parietal/i], [/occipital|visual cortex/, /Occipital|Calcarine|hOc1/i], [/motor cortex|precentral/, /Precentral|Area 4a/i],
+  [/sensory cortex|somatosensory|postcentral/, /Postcentral|Area 3b/i], [/frontal/, /Frontal/i], [/thalam/, /(^|[^o])thalam/i], [/caudate/, /Caudate/i],
+  [/putamen/, /Putamen/i], [/pallid/, /Pallid/i], [/accumbens/, /Accumbens/i], [/nigra/, /Nigra|\bSN/i], [/red nucleus/, /Red|\bRN\b/i], [/subthalamic/, /Subthalamic|STN/i]];
+// move the crosshair to the centre of the first atlas label matching re; returns [label, MNI mm] or null
+function locate(re) {
+  const idx = labels.findIndex((n, i) => i > 0 && n && re.test(n)); if (idx < 1) return null;
+  for (const v of atlasVols()) {
+    const [, nx, ny, nz] = v.hdr.dims, s = [0, 0, 0], at = (x, y, z) => v.img[x + nx * (y + ny * z)] === idx; let n = 0;
+    if (v.img.length !== nx * ny * nz) continue;  // colour (RGBA) atlases hold no label numbers to search
+    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (at(x, y, z)) { s[0] += x; s[1] += y; s[2] += z; n++; }
+    if (!n) continue;
+    const c = s.map(a => a / n); let best = null, bd = Infinity;  // centre of a curved region can fall outside it: snap to its nearest voxel
+    for (let z = 0; z < nz; z++) for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) if (at(x, y, z)) { const d = (x - c[0]) ** 2 + (y - c[1]) ** 2 + (z - c[2]) ** 2; if (d < bd) { bd = d; best = [x, y, z]; } }
+    const mm = v.vox2mm(best, v.matRAS);
+    nv.scene.crosshairPos = nv.mm2frac(mm); nv.createOnLocationChange(); nv.drawScene();
+    return [labels[idx], Array.from(mm, Math.round)];
+  }
+  return null;
+}
+
+let nv, atlasKey = null, labels = [], lut = null, layer = "tau", stage = 2, opacity = 0.6, selected = null, tractsLoaded = false, tractsOn = false;
+let viewMode = "3D", sliceMode = "multi", anim = null, crossVox = null;
+const scans = [];   // uploaded scans: {name, vol, versions:[{label,data}], current} — version 0 is the untouched original
+const stageOf = name => { const r = RULES[atlasKey && ATLASES[atlasKey].staging]; if (!r || !name) return null; for (const [s, re] of r) if (re.test(name)) return s; return null; };
+const atlasVols = () => nv.volumes.filter(v => v._atlas);
+
+// ---- digital twin: adaptive_digital_brain (made-up data), same rules as its scripts 3 and 4 ----
+let tw = null, twP = 0, twYear = 0, twFit = null;
+const twRegionOf = name => tw ? tw.aal_regions.findIndex(r => (name || "").startsWith(r + "_")) : -1;   // display-only mapping onto AAL
+function fitPerson(p) {   // per-region least-squares line; planner: wait = 80% half-width / fastest |slope|, kept in 0.5..3 years
+  const st = tw.start[p] - 1, n = tw.count[p], ys = tw.years.slice(st, st + n), slope = [], icpt = [], first = [];
+  for (let k = 0; k < 10; k++) {
+    let sx = 0, sy = 0, sxx = 0, sxy = 0;
+    ys.forEach((x, j) => { const y = tw.values[k][st + j]; sx += x; sy += y; sxx += x * x; sxy += x * y; });
+    const s = (n * sxy - sx * sy) / (n * sxx - sx * sx); slope.push(s); icpt.push((sy - s * sx) / n); first.push(tw.values[k][st]);
+  }
+  let fast = 0; slope.forEach((s, k) => { if (Math.abs(s) > Math.abs(slope[fast])) fast = k; });   // first maximum, like np.argmax
+  const wait = Math.min(Math.max(tw.half_width / Math.max(Math.abs(slope[fast]), 1e-6), 0.5), 3), last = ys[n - 1];
+  return { st, n, ys, slope, icpt, first, fast, wait, last, next: last + wait, planOK: Math.abs(Math.round(wait * 100) / 100 - tw.plan_wait[p]) < 0.006 };
+}
+function twValue(k, t) {   // measured (interpolated) up to the last scan, own-slope line after it
+  const f = twFit; if (t > f.last) return f.icpt[k] + f.slope[k] * t;
+  for (let j = 0; j < f.n - 1; j++) if (t >= f.ys[j] && t <= f.ys[j + 1]) { const a = tw.values[k][f.st + j], b = tw.values[k][f.st + j + 1]; return a + (b - a) * (t - f.ys[j]) / (f.ys[j + 1] - f.ys[j] || 1e-6); }
+  return tw.values[k][f.st];
+}
+const twWatch = () => { const k = twRegionOf(selected); return k >= 0 ? k : twFit.fast; };
+async function setTwin(p) {
+  if (!tw) tw = await (await fetch("data/twin.json")).json();
+  twP = Math.max(0, Math.min(tw.start.length - 1, p)); twFit = fitPerson(twP);
+  if (layer !== "twin") { layer = "twin"; if (atlasKey !== "aal") await loadAtlas("aal", "the twin regions are AAL regions"); }
+  applyLayer();
+}
+const TWIN_ABOUT = "Adaptive digital brain (made-up data; nothing here is a result about real brains). 1 snapshot: 10 region values per scan. 2 progression: scan-order network 90.4% vs logistic regression 90.4% (no gain). 3 forecast: own-slope error 0.0806 vs no-change 0.0780 and group-slope 0.0628; 80% range covered 77%. 4 planner: wait = range / fastest change, 0.5–3 y; mean 1.51 y vs 1 y fixed. Regions are drawn on AAL areas for display only. Chart: dots = scans, orange = own slope with 80% bar at the planned scan, grey = group slope, blue = year. Source: adaptive_digital_brain, run 12 Oct 2026.";
+
+function cmapFor() {
+  const R = [], G = [], B = [], A = [], staged = ATLASES[atlasKey].staging && layer === "tau";
+  for (let i = 0; i < labels.length; i++) {
+    if (i === 0 || layer === "none") { R.push(0); G.push(0); B.push(0); A.push(0); continue; }
+    if (layer === "twin") { const k = twRegionOf(labels[i]); if (k < 0 || !twFit) { R.push(0); G.push(0); B.push(0); A.push(0); continue; }
+      const f = Math.min(1, Math.max(0, (twFit.first[k] - twValue(k, twYear)) / 0.8));   // shrinkage since the first scan; 0.8 = full colour
+      R.push(Math.round(255 - 62 * f)); G.push(Math.round(224 - 206 * f)); B.push(Math.round(138 - 107 * f)); A.push(Math.round(255 * (0.25 + 0.75 * f))); continue; }
+    if (!staged) { R.push(lut.R[i] ?? 128); G.push(lut.G[i] ?? 128); B.push(lut.B[i] ?? 128); A.push(255); continue; }
+    const s = stageOf(labels[i]);
+    if (s !== null && s <= stage && stage > 0) { const t = Math.max(0, s - 1) / 5; R.push(255 - Math.round(62 * t)); G.push(Math.round(224 - 206 * t)); B.push(Math.round(138 - 107 * t)); A.push(255); }
+    else { R.push(0); G.push(0); B.push(0); A.push(0); }
+  }
+  return { R, G, B, A, labels };
+}
+function applyLayer() { const cm = cmapFor(); for (const v of atlasVols()) { v.setColormapLabel(cm); v.opacity = layer === "none" ? 0 : (tractsOn ? 0.1 : opacity); } nv.updateGLVolume(); panels(); }
+function panels() {   // bottom panel: 1D profile in the 1D view, else the twin chart when the twin layer is on
+  const show = viewMode === "1D" || layer === "twin"; $("oned").style.display = show ? "block" : "none";
+  if (viewMode === "1D") drawProfile(); else if (layer === "twin" && twFit) drawTwin();
+  if (layer === "twin" && twFit) twinCard();
+}
+function twinCard() {
+  const f = twFit, k = twWatch(), fc = f.icpt[k] + f.slope[k] * f.next;
+  $("card").style.display = "block"; $("region").textContent = `Digital twin · person ${twP}`;
+  $("regionLink").innerHTML = ""; $("regionMeta").textContent = `made-up data · region_${k + 1} shown on ${tw.aal_regions[k]} (AAL)`;
+  $("regionInfo").textContent = `${f.n} scans over ${f.last.toFixed(2)} y. Own slope ${f.slope[k].toFixed(3)}/y, group ${tw.group_slope[k].toFixed(3)}/y. ` +
+    `Next scan at year ${f.next.toFixed(2)} (wait ${f.wait.toFixed(2)} y vs 1 y fixed)${f.planOK ? " ✓ matches scan_plan.csv" : ""}. ` +
+    `Forecast ${fc.toFixed(3)} ± ${tw.half_width.toFixed(3)} (80% range). Year ${twYear.toFixed(2)}${twYear > f.last ? " · forecast" : " · measured"}.`;
+}
+function drawTwin() {
+  const cv = $("oned"), g = cv.getContext("2d"), W = cv.width, H = cv.height, f = twFit, k = twWatch(); g.clearRect(0, 0, W, H);
+  const vals = f.ys.map((_, j) => tw.values[k][f.st + j]), fc = f.icpt[k] + f.slope[k] * f.next, hw = tw.half_width;
+  const lo = Math.min(...vals, fc - hw), hi = Math.max(...vals, fc + hw), tMax = Math.max(f.next + 0.5, twYear + 0.2);
+  const X = t => 60 + t / tMax * (W - 100), Y = v => H - 60 - (v - lo) / (hi - lo || 1) * (H - 130);
+  const line = (c, w, pts) => { g.strokeStyle = c; g.lineWidth = w; g.beginPath(); pts.forEach(([t, v], i) => i ? g.lineTo(X(t), Y(v)) : g.moveTo(X(t), Y(v))); g.stroke(); };
+  line("#ffb347", 4, [[0, f.icpt[k]], [f.next, fc]]);
+  const lastV = tw.values[k][f.st + f.n - 1]; line("#888", 4, [[f.last, lastV], [f.next, lastV + tw.group_slope[k] * f.wait]]);
+  line("#ffb347", 8, [[f.next, fc - hw], [f.next, fc + hw]]);
+  g.strokeStyle = "#555"; g.lineWidth = 2; g.beginPath(); g.moveTo(X(f.last + 1), H - 60); g.lineTo(X(f.last + 1), H - 40); g.stroke();
+  g.strokeStyle = "#64a0ff"; g.beginPath(); g.moveTo(X(twYear), 50); g.lineTo(X(twYear), H - 40); g.stroke();
+  g.fillStyle = "#fff"; vals.forEach((v, j) => { g.beginPath(); g.arc(X(f.ys[j]), Y(v), 7, 0, 7); g.fill(); });
+  g.fillStyle = "#bbb"; g.font = "24px Georgia";
+  g.fillText(`Person ${twP} · region_${k + 1} (${tw.aal_regions[k]}) · dots scans · orange own slope + 80% range · grey group slope · blue year`, 30, 34);
+  g.fillText("years →", W - 110, H - 12);
+}
+async function loadAtlas(key, why) {
+  if (!ATLASES[key] || key === atlasKey) return;
+  const a = ATLASES[key]; toast("Loading " + a.name + "…");
+  for (const v of atlasVols()) nv.removeVolume(v);
+  const [l, ...vols] = await Promise.all([fetch(a.lut).then(r => r.json()), ...a.files.map(u => NVImage.loadFromUrl({ url: u, opacity }))]);
+  for (const v of vols) { v._atlas = true; nv.addVolume(v); }
+  lut = l; labels = l.labels; atlasKey = key; applyLayer(); toast(`${a.name}${why ? " · " + why : ""}`);
+}
+function showRegion(idx) {
+  const name = labels[idx] || "";
+  if (layer === "twin" && twFit) { selected = name || null; panels(); return; }
+  if (!idx || !name || /^(Air|Unknown)$/.test(name)) { $("card").style.display = "none"; selected = null; return; }
+  selected = name; const s = stageOf(name);
+  $("card").style.display = "block"; $("region").textContent = name.replace(/_/g, " ");
+  $("regionMeta").textContent = [ATLASES[atlasKey].name, s ? `Braak onset ${["", "I", "II", "III", "IV", "V", "VI"][s]}${stage >= s ? " · involved now" : ""}` : ""].filter(Boolean).join(" · ");
+  $("regionInfo").textContent = infoOf(name); regionLink(name);
+}
+
+// ---- views: 1D / 2D / 3D / 4D (all tools work in every view) ----
+function setView(mode, slice) {
+  viewMode = mode; if (slice) sliceMode = slice;
+  if (anim) { cancelAnimationFrame(anim); anim = null; }
+  $("oned").style.display = mode === "1D" || layer === "twin" ? "block" : "none";
+  if (mode === "3D" || mode === "4D") nv.setSliceType(SLICE_TYPE.RENDER);
+  else nv.setSliceType({ multi: SLICE_TYPE.MULTIPLANAR, axial: SLICE_TYPE.AXIAL, coronal: SLICE_TYPE.CORONAL, sagittal: SLICE_TYPE.SAGITTAL }[sliceMode]);
+  panels();
+  if (mode === "4D") { const t0 = performance.now(); const tick = now => { const s = Math.floor(((now - t0) / 1400) % 7); if (s !== stage) { stage = s; applyLayer(); toast("Stage " + STAGES[s]); } anim = requestAnimationFrame(tick); }; anim = requestAnimationFrame(tick); }
+  toast(mode === "2D" ? `2D · ${sliceMode === "multi" ? "4-up" : sliceMode}` : mode === "1D" ? "1D · intensity and region profile through the crosshair" : mode === "4D" ? "4D · tau stages over time" : "3D");
+}
+function drawProfile() {
+  const cv = $("oned"), g = cv.getContext("2d"), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H);
+  const base = nv.volumes[0];
+  if (!base || !crossVox) { g.fillStyle = "#aaa"; g.font = "28px Georgia"; g.fillText("Click the brain to place the crosshair; the profile follows it.", 30, 60); return; }
+  const nx = base.hdr.dims[1], ny = base.hdr.dims[2], [, y, z] = crossVox, row = [];
+  for (let x = 0; x < nx; x++) row.push(base.img[x + y * nx + z * nx * ny]);
+  const mx = Math.max(...row) || 1; g.strokeStyle = "#fff"; g.lineWidth = 3; g.beginPath();
+  row.forEach((v, x) => { const px = 40 + x / (nx - 1) * (W - 80), py = H - 70 - v / mx * (H - 130); x ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
+  const av = atlasVols()[0];
+  if (av && av.hdr.dims[1] === nx && av.hdr.dims[2] === ny) { let prev = -1; for (let x = 0; x < nx; x++) { const lab = av.img[x + y * nx + z * nx * ny];
+      if (lab !== prev && lab > 0) { const px = 40 + x / (nx - 1) * (W - 80), s = stageOf(labels[lab]); g.fillStyle = s && s <= stage ? "#ffb347" : "#666"; g.fillRect(px, H - 56, 3, 18); } prev = lab; } }
+  g.fillStyle = "#bbb"; g.font = "24px Georgia"; g.fillText(`Left → right line through voxel y=${y}, z=${z}: T1 intensity; ticks = region boundaries (orange = tau-involved at this stage)`, 40, 34);
+}
+
+// ---- your scans: overlay, non-destructive edits, versions ----
+async function openScan(file) {
+  const v = await NVImage.loadFromFile({ file }); v.opacity = 0.7; v.colormap = "warm"; nv.addVolume(v); showAbove(v);
+  const data = Float32Array.from(v.img);
+  scans.push({ name: file.name, vol: v, versions: [{ label: "original", data }], current: 0 }); toast(`Loaded ${file.name} (original kept)`);
+}
+function applyVersion(s, i) { s.current = i; const d = s.versions[i].data; for (let k = 0; k < d.length; k++) s.vol.img[k] = d[k]; s.vol.calMinMax(); showAbove(s.vol); toast(`${s.name}: ${s.versions[i].label}`); }
+// overlays: hide low values (background / near-zero) so the brain underneath stays visible
+function showAbove(v) { v.cal_min = Math.max(v.cal_min, 0.2 * v.cal_max); v.cal_minNeg = NaN; nv.updateGLVolume(); }
+function edit(s, label, fn) { const out = fn(s.versions[s.current].data, s.vol.hdr.dims); if (!out) return; s.versions.push({ label: `v${s.versions.length} · ${label}`, data: out }); applyVersion(s, s.versions.length - 1); }
+const EDITS = {
+  "Smooth (3×3×3 mean)": (a, d) => { const nx = d[1], ny = d[2], nz = d[3], o = new Float32Array(a.length), I = (x, y, z) => x + y * nx + z * nx * ny;
+    for (let z = 1; z < nz - 1; z++) for (let y = 1; y < ny - 1; y++) for (let x = 1; x < nx - 1; x++) { let s = 0; for (let k = -1; k <= 1; k++) for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) s += a[I(x + i, y + j, z + k)]; o[I(x, y, z)] = s / 27; } return o; },
+  "Threshold at 50% of max": a => { let m = 0; for (const v of a) if (v > m) m = v; return a.map(v => v >= 0.5 * m ? v : 0); },
+  "Z-score (non-zero voxels)": a => { let n = 0, s = 0, s2 = 0; for (const v of a) if (v) { n++; s += v; s2 += v * v; } const mu = s / n, sd = Math.sqrt(s2 / n - mu * mu) || 1; return a.map(v => v ? (v - mu) / sd : 0); },
+  "Invert": a => { let m = 0; for (const v of a) if (v > m) m = v; return a.map(v => v ? m - v : 0); },
+  "Keep only drawn ROI": a => { const b = nv.drawBitmap; if (!b || b.length !== a.length) { toast("Draw an ROI on this scan's grid first"); return null; } return a.map((v, i) => b[i] ? v : 0); },
+};
+function roiVolume() { if (!nv.drawBitmap || !nv.back) return 0; let n = 0; for (const v of nv.drawBitmap) if (v) n++; const d = nv.back.hdr.pixDims; return Math.round(n * d[1] * d[2] * d[3]); }
+
+// ---- tau-PET kinetics: 2-tissue compartment model with Barret et al. 2017 Table 2 group means ----
+// [K1 mL/cm3/min, K1/k2 mL/cm3, k4 /min, k3/k4] per region and group (130 min of data)
+const PK = {
+  fr: { YHV: [0.28, 2.69, 0.023, 0.69], AHV: [0.29, 3.94, 0.017, 0.61], AD: [0.25, 3.73, 0.022, 1.16] },
+  pa: { YHV: [0.29, 2.69, 0.023, 0.73], AHV: [0.31, 4.08, 0.017, 0.64], AD: [0.25, 3.67, 0.020, 1.36] },
+  oc: { YHV: [0.30, 2.81, 0.022, 0.69], AHV: [0.31, 4.21, 0.014, 0.72], AD: [0.28, 3.82, 0.018, 1.41] },
+  lt: { YHV: [0.27, 2.89, 0.026, 0.65], AHV: [0.28, 4.35, 0.017, 0.63], AD: [0.24, 4.17, 0.020, 1.32] },
+  mt: { YHV: [0.21, 2.53, 0.032, 0.83], AHV: [0.21, 3.78, 0.020, 0.71], AD: [0.20, 3.73, 0.021, 1.15] },
+  cb: { YHV: [0.30, 2.72, 0.029, 0.54], AHV: [0.29, 3.95, 0.019, 0.51], AD: [0.29, 3.69, 0.027, 0.62] },
+};
+const toK = ([K1, VND, k4, BP]) => ({ K1, k2: K1 / VND, k3: BP * k4, k4 });
+const PK_DT = 0.05, PK_T = 180;
+const pkPlasma = (() => {   // Feng 1993 shape (terminal slope -0.005/min) × parent fraction 0.9·e^(-bt)+0.1 with 17.3% parent at 90 min
+  const b = -Math.log((0.173 - 0.1) / 0.9) / 90, out = new Float64Array(Math.round(PK_T / PK_DT) + 1);
+  for (let i = 1; i < out.length; i++) { const t = i * PK_DT; out[i] = ((851.1225 * t - 21.8798 - 20.8113) * Math.exp(-4.1339 * t) + 21.8798 * Math.exp(-0.1191 * t) + 20.8113 * Math.exp(-0.005 * t)) * (0.9 * Math.exp(-b * t) + 0.1); }
+  return out; })();
+function pkTAC({ K1, k2, k3, k4 }) {   // Euler steps of dF/dt = K1·Cp − (k2+k3)F + k4·B, dB/dt = k3·F − k4·B; PET sees 0.95(F+B) + 0.05·Cp
+  const Cp = pkPlasma, C = new Float64Array(Cp.length); let F = 0, B = 0;
+  for (let i = 1; i < Cp.length; i++) { const dF = K1 * Cp[i - 1] - (k2 + k3) * F + k4 * B, dB = k3 * F - k4 * B; F += dF * PK_DT; B += dB * PK_DT; C[i] = 0.95 * (F + B) + 0.05 * Cp[i]; }
+  return { C, VT: K1 / k2 * (1 + k3 / k4) };
+}
+const pkWin = (C, a, b) => { let s = 0, n = 0; for (let i = Math.ceil(a / PK_DT); i < Math.round(b / PK_DT); i++) { s += C[i]; n++; } return s / n; };
+const pkSUVR = (tg, rf, a, b) => pkWin(tg.C, a, b) / pkWin(rf.C, a, b);
+let pkBase = null;
+function pkReset() { pkBase = toK(PK[$("pkR").value][$("pkG").value]); $("pkB").value = 1; $("pkF").value = 1; pkRun(); }
+function pkEff() { const b = +$("pkB").value, f = +$("pkF").value; return { K1: pkBase.K1 * f, k2: pkBase.k2 * f, k3: pkBase.k3 * b, k4: pkBase.k4 }; }
+function pkRun(fromInputs) {
+  if (fromInputs) { const v = ["pkK1", "pkk2", "pkk3", "pkk4"].map(id => +$(id).value); if (v.some(x => !(x >= 0)) || v[0] <= 0 || v[1] <= 0 || v[3] <= 0) return; pkBase = { K1: v[0], k2: v[1], k3: v[2], k4: v[3] }; $("pkB").value = 1; $("pkF").value = 1; }
+  const k = pkEff(), tg = pkTAC(k), rf = pkTAC(toK(PK.cb[$("pkG").value])), [a, b] = $("pkW").value.split(",").map(Number);
+  if (!fromInputs) [["pkK1", k.K1, 3], ["pkk2", k.k2, 4], ["pkk3", k.k3, 4], ["pkk4", k.k4, 4]].forEach(([id, v, d]) => $(id).value = v.toFixed(d));
+  $("pkBo").textContent = (+$("pkB").value).toFixed(2); $("pkFo").textContent = (+$("pkF").value).toFixed(2);
+  const suvr = pkSUVR(tg, rf, a, b), dvr = tg.VT / rf.VT, s80 = pkSUVR(tg, rf, 80, 100), s110 = pkSUVR(tg, rf, 110, 130), s160 = pkSUVR(tg, rf, 160, 180);
+  const curve = []; for (let t = 10; t <= PK_T - 1; t += 1) curve.push([t, pkWin(tg.C, t - 1, t + 1) / pkWin(rf.C, t - 1, t + 1)]);
+  $("pkOut").textContent = `SUVR ${a}–${b} min: ${suvr.toFixed(2)} · true DVR ${dvr.toFixed(2)} (BPND ${(dvr - 1).toFixed(2)}) · SUVR−1 vs BPND: ${dvr > 1.02 ? ((suvr - 1) / (dvr - 1) * 100 - 100).toFixed(0) + "%" : "n/a (no specific binding)"} · ` +
+    `SUVR change from 80–100 min: ${((s110 / s80 - 1) * 100).toFixed(0)}% at 110–130, ${((s160 / s80 - 1) * 100).toFixed(0)}% at 160–180 · VT target ${tg.VT.toFixed(2)}, reference ${rf.VT.toFixed(2)} mL/cm³`;
+  pkDraw(tg, rf, curve, dvr, a, b);
+  return { suvr, dvr, s80, s110, s160 };
+}
+function pkDraw(tg, rf, curve, dvr, a, b) {
+  const cv = $("pkc"), g = cv.getContext("2d"), W = cv.width, H = cv.height, half = W / 2; g.clearRect(0, 0, W, H);
+  const axes = (x0, title, xs, ys) => { g.strokeStyle = "#444"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0 + 60, 40); g.lineTo(x0 + 60, H - 50); g.lineTo(x0 + half - 20, H - 50); g.stroke();
+    g.fillStyle = "#bbb"; g.font = "22px Georgia"; g.fillText(title, x0 + 60, 28); xs(); ys(); };
+  const X = (x0, t) => x0 + 60 + t / PK_T * (half - 90);
+  const line = (pts, c, w, dash) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.setLineDash([]); };
+  // left: time-activity curves
+  let mx = 0; for (let i = 0; i < tg.C.length; i++) mx = Math.max(mx, tg.C[i], rf.C[i]);
+  const Y1 = v => H - 50 - v / mx * (H - 110), step = Math.round(1 / PK_DT), ser = C => { const p = []; for (let i = 0; i < C.length; i += step) p.push([X(0, i * PK_DT), Y1(C[i])]); return p; };
+  axes(0, "Tissue activity (relative units)", () => {}, () => {});
+  g.fillStyle = "#ffb34722"; g.fillRect(X(0, a), 40, X(0, b) - X(0, a), H - 90);
+  line(ser(tg.C), "#ffb347", 4); line(ser(rf.C), "#9ec9ff", 4);
+  g.font = "18px Georgia"; g.fillStyle = "#ffb347"; g.fillText("target", X(0, 150), Y1(tg.C[Math.round(150 / PK_DT)]) - 10); g.fillStyle = "#9ec9ff"; g.fillText("cerebellum", X(0, 130), Y1(rf.C[Math.round(130 / PK_DT)]) + 26);
+  // right: SUVR over time vs true DVR
+  const vals = curve.map(c => c[1]).concat([dvr, 1]), lo = Math.min(...vals) - 0.05, hi = Math.max(...vals) + 0.05, Y2 = v => H - 50 - (v - lo) / (hi - lo) * (H - 110);
+  axes(half, "SUVR over time", () => {}, () => {});
+  g.fillStyle = "#ffb34722"; g.fillRect(X(half, a), 40, X(half, b) - X(half, a), H - 90);
+  line([[X(half, 0), Y2(dvr)], [X(half, PK_T), Y2(dvr)]], "#ddd", 2, [10, 8]);
+  line(curve.map(([t, v]) => [X(half, t), Y2(v)]), "#ffb347", 4);
+  g.fillStyle = "#ddd"; g.font = "18px Georgia"; g.fillText(`true DVR ${dvr.toFixed(2)}`, X(half, 4), Y2(dvr) - 8);
+  g.fillStyle = "#888"; [lo, hi].forEach(v => g.fillText(v.toFixed(2), half + 4, Y2(v) + 6)); [0, 60, 120, 180].forEach(t => { const l = t === 180 ? "180 min" : t; g.fillText(l, X(0, t) - 8, H - 24); g.fillText(l, X(half, t) - 8, H - 24); });
+}
+function openPK() { $("pk").style.display = "block"; if (!pkBase) pkReset(); else pkRun(); }
+["pkG", "pkR"].forEach(id => $(id).onchange = pkReset); ["pkB", "pkF"].forEach(id => $(id).oninput = () => pkRun()); $("pkW").onchange = () => pkRun();
+["pkK1", "pkk2", "pkk3", "pkk4"].forEach(id => $(id).onchange = () => pkRun(true)); $("pkX").onclick = () => $("pk").style.display = "none";
+const PK_ABOUT = "Tau PET in brief. A tau tracer (here flortaucipir) is injected; after 80–100 minutes its signal in a region is divided by the signal in cerebellar cortex, which has little tau. That ratio, the SUVR, tracks tau tangles but is not a direct count: in Alzheimer's it keeps rising for hours, it shifts with blood flow, it depends on the region and reference chosen, and it cannot tell which cells or which molecular form of tau carry the signal. Open Tau-PET → Kinetics simulator to see why, with rate constants measured by Barret et al. (J Nucl Med 2017). Staging: in the 2024 Alzheimer's Association criteria tau PET defines biological stages A–D by how far uptake has spread (none, medial temporal, moderate neocortical, high neocortical).";
+
+// ---- partial volume: show the template at a coarser voxel size (block average) ----
+let t1orig = null, voxMM = 1;
+function setVoxel(mm) {
+  const v = nv.volumes[0], [, nx, ny, nz] = v.hdr.dims, s = Math.max(1, Math.round(mm / (v.hdr.pixDims[1] || 1)));
+  if (!t1orig) t1orig = v.img.slice(); voxMM = mm;
+  if (s === 1) v.img.set(t1orig);
+  else for (let z0 = 0; z0 < nz; z0 += s) for (let y0 = 0; y0 < ny; y0 += s) for (let x0 = 0; x0 < nx; x0 += s) {
+    let sum = 0, n = 0; const z1 = Math.min(nz, z0 + s), y1 = Math.min(ny, y0 + s), x1 = Math.min(nx, x0 + s);
+    for (let z = z0; z < z1; z++) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { sum += t1orig[x + y * nx + z * nx * ny]; n++; }
+    const m = sum / n; for (let z = z0; z < z1; z++) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) v.img[x + y * nx + z * nx * ny] = m;
+  }
+  nv.updateGLVolume(); if (viewMode === "1D") drawProfile();
+  const px = v.hdr.pixDims[1] || 1; toast(s === 1 ? `Original voxels (${px.toFixed(2)} mm)` : `Voxels ${(s * px).toFixed(1)} mm wide: each is the average of the tissues inside it (partial volume)`);
+}
+const PV_ABOUT = "Partial volume. A voxel reports one number for everything inside it: S = fA·SA + fB·SB for two tissues A and B. At the template's 0.74 mm the hippocampus and cortex are sharp; at 3 mm (the classic Scratch model) small nuclei blur into their neighbours; PET's resolution is coarser still, which is why thin, atrophied cortex reads lower than it is. Tools → Voxel size changes the template live. More: MRIQuestions on partial-volume effects.";
+const TRACT_NOTE = "About these tracts. They are a population atlas (Yeh 2022, HCP data), not your brain, and tractography reconstructs probable pathways from water diffusion rather than imaging axons. Streamline counts are not fibre counts; crossing, fanning and sharply curving fibres (arcuate, optic radiation, fornix, U-fibres) are often cut short or invented; and left–right asymmetry can be normal. Different software gives visibly different tracts from the same data. More: MRIQuestions, 'Tractography limitations'.";
+
+// ---- links out: pages that explain what you are looking at (opened in a new tab) ----
+const BT2B = "https://thebrain.lecerveau.ca/flash/a/", MRIQ = "https://mriquestions.com/";
+const REGION_LINKS = [
+  [/Hippocamp|CA[1-4]|\bDG\b|Subiculum|Entorhinal|ParaHippocampal/i, BT2B + "a_07/a_07_cl/a_07_cl_oub/a_07_cl_oub.html", "When the hippocampal circuits are disturbed (The Brain from Top to Bottom)"],
+  [/Amygdal/i, BT2B + "a_04/a_04_cr/a_04_cr_peu/a_04_cr_peu.html", "The amygdala and fear (The Brain from Top to Bottom)"],
+  [/Occipital|Calcarine|Cuneus|Lingual|hOc/i, BT2B + "a_02/a_02_cr/a_02_cr_vis/a_02_cr_vis.html", "The visual cortices (The Brain from Top to Bottom)"],
+  [/Temporal_Sup|Heschl|Broca|Wernicke|Frontal_Inf_Oper|Frontal_Inf_Tri|SupraMarginal|Angular/i, BT2B + "a_10/a_10_cr/a_10_cr_lan/a_10_cr_lan.html", "Language areas (The Brain from Top to Bottom)"],
+  [/Precentral|Postcentral|Supp_Motor|Paracentral|Caudate|Putamen|Pallid|Cerebel|Vermis|Crus/i, BT2B + "a_06/a_06_cr/a_06_cr_mou/a_06_cr_mou.html", "Motor cortex, basal ganglia and cerebellum (The Brain from Top to Bottom)"],
+];
+function regionLink(name) { const m = REGION_LINKS.find(([re]) => re.test(name || "")); const p = $("regionLink"); p.innerHTML = "";
+  if (m) { const a = document.createElement("a"); a.href = m[1]; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Learn more: " + m[2] + " ↗"; p.append(a); } }
+const LEARN = [
+  ["What a T1-weighted image shows (MRIQuestions)", MRIQ + "meaning-of-weighting.html"], ["MP-RAGE, the scan behind this template (MRIQuestions)", MRIQ + "mp-rage-v-mr2rage.html"],
+  ["Partial-volume effects (MRIQuestions)", MRIQ + "partial-volume-effects.html"], ["DTI: the diffusion tensor (MRIQuestions)", MRIQ + "dti-tensor-imaging.html"],
+  ["Tractography limitations (MRIQuestions)", MRIQ + "tractography-limitations.html"], ["MRI self-test quizzes (MRIQuestions)", MRIQ + "self-test-quizzes.html"],
+  ["Compartmental modeling in PET (Radiology Key)", "https://radiologykey.com/compartmental-modeling-in-pet-kinetics/"],
+  ["Memory, forgetting and amnesia (The Brain from Top to Bottom)", BT2B + "a_07/a_07_cr/a_07_cr_oub/a_07_cr_oub.html"],
+  ["Synaptic transmission in four steps (Williams College)", "https://web.williams.edu/imput/synapse/index.html"],
+  ["Processing your own scan: FreeSurfer recon-all (Wei's neuroimaging menu)", "https://neuroimage-book02.readthedocs.io/en/latest/FreeSurfer/Parallel_computing.html"],
+];
+const answer = t => { const b = $("answer"); b.style.display = "block"; b.textContent = t; };
+
+// ---- right-click menu ----
+const menu = $("menu");
+function item(label, onclick, o = {}) { const d = document.createElement("div"); d.className = "item" + (o.on ? " on" : ""); d.tabIndex = 0; d.setAttribute("role", "menuitem");
+  d.append(label); if (o.sub) { d.append("›"); const s = document.createElement("div"); s.className = "sub"; o.sub.forEach(x => s.append(x)); d.append(s); }
+  if (onclick) d.onclick = e => { e.stopPropagation(); hideMenu(); onclick(); }; return d; }
+const hr = () => document.createElement("hr");
+function slider(label, min, max, step, val, fn) { const r = document.createElement("div"); r.className = "row"; const i = document.createElement("input"); Object.assign(i, { type: "range", min, max, step, value: val });
+  i.oninput = () => fn(+i.value); i.onclick = e => e.stopPropagation(); r.append(label, i); return r; }
+function buildMenu() {
+  menu.innerHTML = "";
+  menu.append(
+    item("View", null, { sub: [item("1D profile", () => setView("1D"), { on: viewMode === "1D" }),
+      item("2D", null, { on: viewMode === "2D", sub: ["multi", "axial", "coronal", "sagittal"].map(s => item(s === "multi" ? "4-up" : s, () => setView("2D", s), { on: viewMode === "2D" && sliceMode === s })) }),
+      item("3D", () => setView("3D"), { on: viewMode === "3D" }), item("4D · stages over time", () => setView("4D"), { on: viewMode === "4D" })] }),
+    item("Atlas", null, { sub: Object.entries(ATLASES).map(([k, a]) => item(a.name, () => loadAtlas(k, "chosen by you"), { on: k === atlasKey })) }),
+    item("Layer", null, { sub: [item("Tau stage", () => { layer = "tau"; applyLayer(); }, { on: layer === "tau" }), item("Atlas colors", () => { layer = "atlas"; applyLayer(); }, { on: layer === "atlas" }),
+      item("Anatomy only", () => { layer = "none"; applyLayer(); }, { on: layer === "none" }),
+      item("Digital twin (made-up data)", () => setTwin(twP), { on: layer === "twin" }), hr(),
+      slider("Stage", 0, 6, 1, stage, v => { stage = v; applyLayer(); toast(STAGES[v]); }), slider("Opacity", 0, 1, 0.05, opacity, v => { opacity = v; applyLayer(); })] }),
+    item("Tools", null, { sub: [item(nv.opts.drawingEnabled ? "Stop drawing" : "Draw ROI", () => { const on = !nv.opts.drawingEnabled; nv.setDrawingEnabled(on); nv.setPenValue(1, false); toast(on ? "Drawing: left-drag to paint" : `ROI ${roiVolume().toLocaleString()} mm³`); }),
+      item("Filled pen", () => { nv.setDrawingEnabled(true); nv.setPenValue(1, true); toast("Filled pen on"); }), item("Undo stroke", () => nv.drawUndo()), item("Clear ROI", () => nv.closeDrawing()),
+      item(`ROI volume: ${roiVolume().toLocaleString()} mm³`, null),
+      item("Save ROI (.nii.gz)", async () => { try { await nv.saveImage({ filename: "roi.nii.gz", isSaveDrawing: true }); } catch { nv.saveImage("roi.nii.gz", true); } }), hr(),
+      item(tractsOn ? "Hide DTI tracts" : "Show DTI tracts (HCP atlas)", toggleTracts), item("About tractography accuracy", () => answer(TRACT_NOTE)), hr(),
+      slider("Voxel size (mm)", 1, 8, 1, voxMM, v => setVoxel(v)), item("What is partial volume?", () => answer(PV_ABOUT))] }),
+    item("Tau-PET", null, { sub: [item("Kinetics simulator (flortaucipir)", openPK), item("What tau PET measures", () => answer(PK_ABOUT))] }),
+    item("Learn", null, { sub: LEARN.map(([t, u]) => item(t + " ↗", () => window.open(u, "_blank", "noopener"))) }),
+    item("Twin", null, { sub: [item("Show twin layer", () => setTwin(twP), { on: layer === "twin" }),
+      slider("Person", 0, 299, 1, twP, v => setTwin(v)), slider("Year", 0, 12, 0.05, twYear, v => { twYear = v; if (twFit) applyLayer(); }),
+      item("Previous person", () => setTwin(twP - 1)), item("Next person", () => setTwin(twP + 1)),
+      item("Soonest next scan", async () => { await setTwin(twP); setTwin(tw.plan_wait.indexOf(Math.min(...tw.plan_wait))); }),
+      item("About the model", () => { setTwin(twP); const b = $("answer"); b.style.display = "block"; b.textContent = TWIN_ABOUT; })] }),
+    item("Scans", null, { sub: [item("Open your scan… (stays in your browser)", () => $("file").click()),
+      item("Use template as a scan", async () => { const b = await (await fetch(MAIN + "mni152.nii.gz")).blob(); await openScan(new File([b], "template (mni152).nii.gz")); }),
+      ...scans.map(s => item(s.name, null, { sub: [...s.versions.map((v, i) => item(v.label, () => applyVersion(s, i), { on: i === s.current })), hr(),
+        ...Object.entries(EDITS).map(([n, f]) => item(n, () => edit(s, n, f))), item("Revert to original", () => applyVersion(s, 0)),
+        item("Remove scan", () => { nv.removeVolume(s.vol); scans.splice(scans.indexOf(s), 1); })] }))] }),
+    hr(), item("Classic model", () => location.href = "blackbox-classic.html"),
+    item("Sources", () => toast("NiiVue · MNI152 · AAL · Julich-Brain 3.1 · CIT168 · SUIT lobules · PD25 · Yeh 2022 tracts · Braak & Braak 1991 / Schöll 2016 · tau-PET kinetics: Barret 2017 · adaptive_digital_brain (made-up data)")));
+}
+function showMenu(x, y) { buildMenu(); menu.style.display = "block"; const r = menu.getBoundingClientRect();
+  menu.style.left = Math.max(4, Math.min(x, innerWidth - r.width - 210)) + "px"; menu.style.top = Math.max(4, Math.min(y, innerHeight - r.height - 8)) + "px"; }
+function hideMenu() { menu.style.display = "none"; }
+addEventListener("contextmenu", e => { if (e.target.closest("#chat")) return; e.preventDefault(); showMenu(e.clientX, e.clientY); });
+addEventListener("pointerdown", e => { if (!menu.contains(e.target)) hideMenu(); });
+addEventListener("keydown", e => { if (e.key === "Escape") hideMenu(); });
+$("ansX").onclick = () => { $("answer").style.display = "none"; };
+$("menuBtn").onclick = e => { const r = e.currentTarget.getBoundingClientRect(); showMenu(r.left, r.bottom + 6); };
+$("file").onchange = e => { const f = e.target.files[0]; if (f) openScan(f); e.target.value = ""; };
+
+async function toggleTracts() {
+  tractsOn = !tractsOn;
+  if (tractsOn && !tractsLoaded) { toast("Loading tracts (~6 MB)…"); await nv.loadMeshes([{ url: MAIN + "yeh2022.trx", rgba255: [255, 255, 255, 255] }]); tractsLoaded = true;
+    try { const id = nv.meshes[0].id; nv.setMeshProperty(id, "fiberColor", "Local"); nv.setMeshProperty(id, "fiberRadius", 0.4); } catch {} }
+  nv.meshes.forEach(m => m.visible = tractsOn); nv.opts.meshXRay = tractsOn ? 0.9 : 0; nv.volumes[0].opacity = tractsOn ? 0.15 : 1; applyLayer();
+  if (tractsOn) { setView("3D"); if (!toggleTracts.noted) { toggleTracts.noted = true; answer(TRACT_NOTE); } }
+}
+
+// ---- chat (live AI; can switch the atlas with [[ATLAS:key]]) ----
+$("ask").onsubmit = async e => {
+  e.preventDefault(); const q = $("q").value.trim(); if (!q) return;
+  const box = $("answer"); box.style.display = "block"; box.textContent = "Thinking…";
+  const list = Object.entries(ATLASES).map(([k, a]) => `${k}: ${a.name} (${a.use})`).join("; ");
+  const context = [`Current atlas: ${ATLASES[atlasKey].name}`, `View: ${viewMode}`, `Stage: ${STAGES[stage]}`, $("pk").style.display === "block" ? `Tau-PET kinetics simulator open: ${$("pkOut").textContent}` : "", voxMM > 1 ? `Template shown at ${voxMM} mm voxels (partial-volume demo)` : "", layer === "twin" && twFit ? `Digital twin layer on (made-up data): person ${twP}, next scan in ${twFit.wait.toFixed(2)} y. ${TWIN_ABOUT}` : "", selected ? `Selected region: ${selected} (${infoOf(selected)})` : "No region selected",
+    `Available atlases: ${list}.`, "If a different atlas would represent the question better (anatomical precision, research convention, statistical relevance), end your answer with exactly one tag [[ATLAS:key]]; otherwise no tag."].join("\n");
+  const r = window.askAI ? await window.askAI({ question: q, context, page: "Black Box brain atlas" }) : null;
+  let text, key = null, why = "", meta = "";
+  if (r && r.text) { const m = r.text.match(/\[\[ATLAS:(\w+)\]\]/); if (m && ATLASES[m[1]]) { key = m[1]; why = "suggested by the AI guide"; } text = r.text.replace(/\[\[ATLAS:\w+\]\]/g, "").trim(); meta = r.model ? `Answered by ${r.model} · educational, not medical advice` : ""; }
+  else { const low = q.toLowerCase();
+    if (/start|first|begin|earliest/.test(low)) text = "Tau tangles usually appear first in the locus coeruleus (brainstem), then transentorhinal and entorhinal cortex (Braak I–II), limbic regions (III), temporal neocortex (IV), association cortex (V) and finally primary sensory, motor and visual cortex (VI).";
+    else if (/reference|cerebell/.test(low)) text = infoOf("Cerebellum");
+    else if (/twin|forecast|next scan|digital/.test(low)) { text = TWIN_ABOUT; await setTwin(twP); }
+    else if (/pet|suvr|tracer|flortaucipir|kinetic/.test(low)) { text = PK_ABOUT; openPK(); }
+    else if (/partial volume|voxel|resolution/.test(low)) text = PV_ABOUT;
+    else if (/tract|dti|diffusion|white matter/.test(low)) text = TRACT_NOTE;
+    else if (/stage/.test(low)) text = "Current stage: " + STAGES[stage] + ".";
+    else if (/\btau\b|alzheimer|braak|tangle/.test(low) && !REGION_Q.some(([re]) => re.test(low))) text = "Tau is a protein that normally steadies the internal scaffolding (microtubules) of neurons. In Alzheimer's disease it misfolds into tangles that spread between connected regions in a typical order, the Braak stages I–VI. The orange overlay shows that spread; change the stage from the menu. Current stage: " + STAGES[stage] + ".";
+    else if (REGION_Q.some(([re]) => re.test(low))) { const [qre, lre] = REGION_Q.find(([re]) => re.test(low)), k = pickAtlas(q);
+      if (k) await loadAtlas(k, "best match for your question");
+      let hit = locate(lre);
+      if (!hit && atlasKey !== "aal") { await loadAtlas("aal", "this atlas can place it"); hit = locate(lre); }
+      const info = infoOf(low.match(qre)[0]) || infoOf(hit && hit[0]); key = atlasKey;
+      text = hit ? `${hit[0].replace(/_/g, " ")}: ${info} The crosshair now marks it (MNI ≈ ${hit[1].join(", ")} mm).`
+                 : `${info} It isn't labelled in the ${ATLASES[atlasKey].name} atlas; right-click → Atlas to try another.`; }
+    else if (selected) text = selected.replace(/_/g, " ") + ": " + infoOf(selected);
+    else text = "Click a region and ask about it, or right-click for views, atlases and tools.";
+    key = key || pickAtlas(q); why = "best match for your question"; meta = "Live guide offline · built-in notes"; }
+  box.innerHTML = ""; box.append(text); if (window.askSources) askSources(box, r); if (meta) { const s = document.createElement("small"); s.textContent = meta; box.append(s); }
+  if (key && key !== atlasKey) await loadAtlas(key, why);
+};
+
+// ---- start ----
+(async () => {
+  nv = new Niivue({ backColor: [0, 0, 0, 1], show3Dcrosshair: true, dragAndDropEnabled: true, isColorbar: false,
+    onLocationChange: d => { crossVox = d.vox; const v = (d.values || []).find((x, i) => i > 0 && nv.volumes[i] && nv.volumes[i]._atlas && Math.round(x.value) > 0);
+      showRegion(v ? Math.round(v.value) : 0); if (viewMode === "1D") drawProfile(); } });
+  await nv.attachTo("gl"); nv.opts.multiplanarForceRender = true;
+  await nv.loadVolumes([{ url: MAIN + "mni152.nii.gz" }]);
+  await loadAtlas("aal"); setView("3D"); $("loading").remove();
+  window.__bb = { nv, setView, setTwin, twin: () => ({ tw, twP, twFit, twYear }), setYear: y => { twYear = y; applyLayer(); }, loadAtlas, openScanFromUrl: async u => { const b = await (await fetch(u)).blob(); await openScan(new File([b], u.split("/").pop())); }, scans, EDITS, edit, applyVersion, openPK, pkRun, pkReset, setVoxel, PK };   // test handle
+})().catch(e => { $("loading").textContent = "Could not load the brain (" + e.message + ")."; });
+</script>
+</body></html>

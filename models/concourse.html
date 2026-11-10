@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Biochem City · PerceptionReflected</title>
+<meta name="description" content="Walk a 3D city of science: 172 ideas from the Study atlas in 11 districts, connected by 200 roads that each explain how one idea leads to another.">
+<link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@200;300;400&family=Raleway:wght@400&display=swap">
+<style>
+:root{color-scheme:dark;--fg:#f2f2f2;--dim:#9a9a9a;--line:#2a2a2a;--panel:#0b0b0dee;--accent:#b9e3e6}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#06070a;color:var(--fg);font:15px/1.5 "Times New Roman",Times,serif}
+#city{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:400 13px Raleway,system-ui,sans-serif;background:#16171b;color:var(--fg);border:1px solid #3a3b40;padding:6px 10px;cursor:pointer;border-radius:3px}
+button:hover{border-color:var(--accent)}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--fg)}a:hover{color:var(--accent)}
+input{background:#101114;color:var(--fg);border:1px solid #3a3b40;font:15px "Times New Roman",serif;padding:7px 9px;width:100%;margin:4px 0}
+#hud{position:fixed;left:14px;top:12px;font:300 13px Poppins,sans-serif;color:var(--dim);z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 250px)}
+#hud b{font-weight:400;color:var(--fg)}#hud a{color:#ccc;text-decoration:none}
+#mini{position:fixed;right:12px;top:12px;width:220px;height:170px;border:1px solid var(--line);z-index:5;cursor:crosshair;background:#08090b}
+#tools{position:fixed;right:12px;top:190px;display:flex;flex-direction:column;gap:6px;z-index:5}
+#card{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(680px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);padding:12px 14px;z-index:5;max-height:42vh;overflow:auto}
+#card h2,#book h2{font:300 22px/1.2 Poppins,sans-serif;margin:6px 0 2px}
+.chip{display:inline-block;color:#000;font:400 11px Raleway,sans-serif;letter-spacing:.06em;text-transform:uppercase;padding:2px 7px;border-radius:2px}
+.who{color:var(--dim);margin:2px 0;font-size:14px}.eq{font:17px Georgia,serif;color:#fff;margin:6px 0}.links{color:#bbb;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}
+#ncPanel{position:fixed;inset:4vh 3vw;z-index:11;background:#0b0b0d;border:1px solid #3a3b40;overflow:auto;padding:14px 18px}
+#ncPanel h2{font:300 22px Poppins,sans-serif;margin:0 0 10px}#ncPanel[hidden],#parkTools[hidden],#btnEnter[hidden]{display:none}
+#parkTools{position:fixed;right:12px;top:12px;display:flex;flex-direction:column;gap:6px;z-index:5}
+#btnEnter{position:fixed;left:50%;bottom:calc(16px + 44vh);transform:translateX(-50%);z-index:6;background:#8fd3c7;color:#000;border-color:#8fd3c7;font-size:14px;padding:9px 14px}
+#book,#phone,#help{position:fixed;z-index:10;background:var(--panel);border:1px solid #3a3b40;backdrop-filter:blur(6px)}
+#book{inset:5vh 5vw;display:grid;grid-template-columns:minmax(200px,300px) 1fr}
+#book[hidden],#phone[hidden],#help[hidden],#card[hidden],#toast[hidden],#navhud[hidden]{display:none}
+#bookIdx{border-right:1px solid var(--line);display:flex;flex-direction:column;min-height:0}
+#bookIdx header{padding:12px 12px 4px;font:300 18px Poppins,sans-serif}
+#bookList{overflow:auto;padding:0 12px 12px;flex:1}
+#bookList h3{font:400 12px Raleway,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);border-left:3px solid;padding-left:6px;margin:14px 0 4px}
+.entry{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid #1d1e22;padding:6px 4px;font:15px "Times New Roman",serif;border-radius:0}
+.entry.on,.entry:hover{color:var(--accent)}
+#bookPage{overflow:auto;padding:16px 22px 22px;outline:none}
+#bookPage ul{padding-left:1.1em}#bookPage li{margin:8px 0}#bookPage li button{margin-left:6px;padding:2px 8px}
+.link{background:none;border:0;padding:0;text-decoration:underline;font:inherit;color:var(--fg)}
+.close{position:absolute;right:8px;top:6px;background:none;border:0;font:22px/1 sans-serif;color:#aaa;padding:4px 8px}
+#phone{right:20px;bottom:20px;width:min(380px,calc(100% - 24px));height:min(640px,calc(100% - 40px));border-radius:22px;display:flex;flex-direction:column;overflow:hidden;background:#0d0e12;backdrop-filter:none}
+#phone nav{display:flex;border-bottom:1px solid var(--line);margin-top:30px}
+#phone nav button{flex:1;border:0;border-radius:0;background:none;padding:10px 4px;color:var(--dim)}
+#phone nav button[aria-selected=true]{color:var(--fg);box-shadow:inset 0 -2px var(--accent)}
+#phoneBody{flex:1;overflow:auto;padding:12px 14px}#phoneBody h3{font:300 17px Poppins,sans-serif;margin:6px 0}
+.conn{display:grid;grid-template-columns:12px 1fr;gap:8px;border-bottom:1px solid #1d1e22;padding:8px 0}.conn>button{grid-column:2;justify-self:start}
+.conn p{margin:2px 0;color:#bbb;font-size:14px}
+.ask{border-bottom:1px solid #1d1e22;padding:10px 0}.ask p{margin:4px 0 6px;white-space:pre-wrap}.ask small{display:block;color:#888;margin-top:4px;font-size:12px}.ask small a{color:var(--accent)}.dot{width:10px;height:10px;border-radius:50%;margin-top:6px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;font:15px "Times New Roman",serif;padding:9px}.opt.right{border-color:#6fcf8f;color:#a9f0bf}.opt.wrong{border-color:#e07070;color:#f3a9a9}
+#help{left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,calc(100% - 24px));padding:18px 22px}
+#help h2{font:300 22px Poppins,sans-serif;margin:0 0 8px}#help kbd{font:12px Raleway,sans-serif;border:1px solid #555;padding:1px 6px;border-radius:3px}
+#toast{position:fixed;left:50%;top:14px;transform:translateX(-50%);background:#f2f2f2;color:#000;font:400 13px Raleway,sans-serif;padding:7px 12px;z-index:20}
+#navhud{position:fixed;left:50%;top:52px;transform:translateX(-50%);display:flex;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:6px 12px;z-index:5;font:400 13px Raleway,sans-serif}
+#navarrow{width:22px;height:22px;display:grid;place-items:center;font-size:20px}
+#joy{position:fixed;width:100px;height:100px;border-radius:50%;border:1px solid #ffffff44;display:none;z-index:6;pointer-events:none}
+#knob{position:absolute;left:35px;top:35px;width:30px;height:30px;border-radius:50%;background:#ffffff55}
+#loading{position:fixed;inset:0;display:grid;place-items:center;font:200 18px Poppins,sans-serif;color:#aaa}
+@media (max-width:700px){#mini{width:140px;height:108px}#tools{top:126px}#hud{max-width:calc(100% - 160px)}#hud .keys{display:none}#book{inset:0;grid-template-columns:1fr;grid-template-rows:40% 60%}#bookIdx{border-right:0;border-bottom:1px solid var(--line)}#card{max-height:34vh;font-size:14px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+</head><body>
+<canvas id="city" aria-label="Biochem City, a walkable 3D city. Use the Book for a readable version of every building."></canvas>
+<div id="loading">Building the city…</div>
+<div id="hud"><a href="../models.html">← Models</a> · <b>Biochem City</b> <span class="keys">· click to look · <kbd>WASD</kbd> walk · <kbd>Shift</kbd> run · <kbd>B</kbd> book · <kbd>P</kbd> phone · <kbd>V</kbd> aerial · <kbd>H</kbd> help</span></div>
+<canvas id="mini" width="440" height="340" aria-label="Map: click a building to get directions"></canvas>
+<div id="parkTools" hidden><button id="btnConsole" type="button">Control desk (C)</button><button id="btnRide" type="button">Ride along (R)</button></div>
+<button id="btnEnter" type="button" hidden>Enter Nephron Park (E)</button>
+<div id="tools"><button id="btnBook" type="button">Book</button><button id="btnPhone" type="button">Phone</button><button id="btnAerial" type="button">Aerial</button></div>
+<section id="card" hidden aria-live="polite"></section>
+<div id="navhud" hidden><span id="navarrow" aria-hidden="true">↑</span><span id="navtext"></span></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="toast" hidden role="status"></div>
+
+<section id="book" hidden role="dialog" aria-label="Field guide">
+  <div id="bookIdx"><header>Field guide</header><div style="padding:0 12px"><input id="bookSearch" type="search" placeholder="Search names, people, equations" aria-label="Search the field guide"></div><div id="bookList"></div></div>
+  <article id="bookPage" tabindex="-1"></article>
+  <button class="close" type="button" data-close aria-label="Close the book">×</button>
+</section>
+
+<section id="phone" hidden role="dialog" aria-label="Phone">
+  <button class="close" type="button" data-close aria-label="Close the phone">×</button>
+  <nav role="tablist"><button type="button" data-tab="ask" role="tab">Ask</button><button type="button" data-tab="conn" role="tab">Roads</button><button type="button" data-tab="dir" role="tab">Directions</button><button type="button" data-tab="quiz" role="tab">Quiz</button><button type="button" data-tab="edit" role="tab">Edit</button></nav>
+  <div id="phoneBody"></div>
+</section>
+
+<section id="ncPanel" hidden role="dialog" aria-label="Nephron Park control desk">
+  <button class="close" type="button" data-close aria-label="Close the control desk">×</button>
+  <h2>Control desk</h2>
+  <div id="ncBody"></div>
+</section>
+
+<section id="help" hidden role="dialog" aria-label="How to explore">
+  <h2>Biochem City</h2>
+  <p>A city of the <a href="../study.html">Study atlas</a>. Each district is a field, running from mathematics and physics to mind and society. Each building is one idea, built as what it is: laws are monuments, processes move, molecules turn, disorders stand as figures with their signs.</p>
+  <p>Walk up to a building and its roads light up along the streets to every connected idea, with arcs overhead naming the relation. Boulevards between districts are named after the discovery that joins those two fields.</p>
+  <p><kbd>WASD</kbd> or arrows to walk, click then move the mouse to look, <kbd>Shift</kbd> to run. On a phone, drag on the left to walk and on the right to look. <kbd>B</kbd> opens the field guide (every building as a page), <kbd>P</kbd> raises your phone (ask the AI guide anything, roads, directions, quiz, edit), <kbd>V</kbd> the aerial view. Click the map to get directions.</p>
+  <p>In Nephron Park (bottom-right district) press <kbd>E</kbd> at the arch to go down into a walkable nephron. Its control desk (<kbd>C</kbd>) holds the intake hopper, hydration lever, glucose dial, ADH and aldosterone valves and a drug cabinet, with 1D and 2D views; <kbd>R</kbd> rides along with the filtrate.</p>
+  <p class="who">Teaching model; discoverer and year are the usual textbook attribution.</p>
+  <button type="button" data-close>Start walking</button>
+</section>
+<script src="../assets/ask.js"></script>
+<script type="module" src="city/city.js"></script>
+</body></html>
