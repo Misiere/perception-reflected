@@ -1,10 +1,13 @@
 // Live guide: sends the question to /api/ask (a Cloudflare function holding the AI key).
 // Returns null on any failure so pages fall back to their built-in notes.
 window.askAI = async ({ question, context, page }) => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
   try {
-    const r = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, context, page }) });
+    const r = await fetch("/api/ask", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question, context, page }), signal: controller.signal });
     return r.ok ? await r.json() : null;
   } catch { return null; }
+  finally { clearTimeout(timeout); }
 };
 // Shared: append clickable sources under an answer element.
 window.askSources = (el, r) => {

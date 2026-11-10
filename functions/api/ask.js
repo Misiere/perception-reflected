@@ -42,7 +42,8 @@ export async function onRequestPost({ request, env }) {
   const context = String(body.context || "").slice(0, 1500), page = String(body.page || "").slice(0, 100);
 
   const q = keywords(question);
-  const sources = [...(await wikipedia(q)), ...(await papers(q))];
+  const [wikiSources, paperSources] = await Promise.all([wikipedia(q), papers(q)]);
+  const sources = [...wikiSources, ...paperSources];
   const block = sources.map((s, i) => `[${i + 1}] ${s.title}\n${s.text}`).join("\n\n") || "(no sources found)";
   const messages = [{ role: "system", content: SYSTEM },
     { role: "user", content: `Sources:\n${block}\n\nPage: ${page}\nWhat the viewer sees now: ${context}\n\nQuestion: ${question}` }];

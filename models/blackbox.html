@@ -91,7 +91,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font:1
 
 <script src="../assets/ask.js"></script>
 <script type="module">
-import { Niivue, NVImage, SLICE_TYPE } from "https://cdn.jsdelivr.net/npm/@niivue/niivue@0.69.0/+esm";
+let NVImage, SLICE_TYPE;
 const MAIN = "https://cdn.jsdelivr.net/gh/niivue/niivue@ee9aefce6ce0/packages/niivue/demos/images/";
 const DEMO = "https://cdn.jsdelivr.net/gh/niivue/niivue-demo-images@f6f98294c1fa/";
 const $ = id => document.getElementById(id);
@@ -156,6 +156,7 @@ function locate(re) {
 }
 
 let nv, atlasKey = null, labels = [], lut = null, layer = "tau", stage = 2, opacity = 0.6, selected = null, tractsLoaded = false, tractsOn = false;
+let atlasRequest = 0;
 let viewMode = "3D", sliceMode = "multi", anim = null, crossVox = null;
 const scans = [];   // uploaded scans: {name, vol, versions:[{label,data}], current} — version 0 is the untouched original
 const stageOf = name => { const r = RULES[atlasKey && ATLASES[atlasKey].staging]; if (!r || !name) return null; for (const [s, re] of r) if (re.test(name)) return s; return null; };
@@ -203,7 +204,13 @@ function cmapFor() {
   }
   return { R, G, B, A, labels };
 }
-function applyLayer() { const cm = cmapFor(); for (const v of atlasVols()) { v.setColormapLabel(cm); v.opacity = layer === "none" ? 0 : (tractsOn ? 0.1 : opacity); } nv.updateGLVolume(); panels(); }
+function applyLayer() {
+  if (atlasKey) {
+    const cm = cmapFor();
+    for (const v of atlasVols()) { v.setColormapLabel(cm); v.opacity = layer === "none" ? 0 : (tractsOn ? 0.1 : opacity); }
+  }
+  nv.updateGLVolume(); panels();
+}
 function panels() {   // bottom panel: 1D profile in the 1D view, else the twin chart when the twin layer is on
   const show = viewMode === "1D" || layer === "twin"; $("oned").style.display = show ? "block" : "none";
   if (viewMode === "1D") drawProfile(); else if (layer === "twin" && twFit) drawTwin();
@@ -234,12 +241,47 @@ function drawTwin() {
   g.fillText("years →", W - 110, H - 12);
 }
 async function loadAtlas(key, why) {
-  if (!ATLASES[key] || key === atlasKey) return;
+  if (!nv?.volumes[0] || !ATLASES[key] || key === atlasKey) return;
+  const request = ++atlasRequest;
   const a = ATLASES[key]; toast("Loading " + a.name + "…");
-  for (const v of atlasVols()) nv.removeVolume(v);
-  const [l, ...vols] = await Promise.all([fetch(a.lut).then(r => r.json()), ...a.files.map(u => NVImage.loadFromUrl({ url: u, opacity }))]);
-  for (const v of vols) { v._atlas = true; nv.addVolume(v); }
-  lut = l; labels = l.labels; atlasKey = key; applyLayer(); toast(`${a.name}${why ? " · " + why : ""}`);
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  const get = async url => {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error(`Atlas asset returned HTTP ${response.status}`);
+    return response;
+  };
+  try {
+    const [l, ...vols] = await Promise.all([
+      get(a.lut).then(r => r.json()),
+      ...a.files.map(async url => NVImage.loadFromUrl({ url, opacity, buffer: await (await get(url)).arrayBuffer() }))
+    ]);
+    if (!Array.isArray(l.labels)) throw new Error("Atlas labels are missing");
+    if (request !== atlasRequest) return;
+    const old = atlasVols();
+    const previous = { lut, labels, atlasKey };
+    try {
+      lut = l; labels = l.labels; atlasKey = key;
+      const cm = cmapFor();
+      for (const v of vols) { v._atlas = true; v.setColormapLabel(cm); nv.addVolume(v); }
+      for (const v of old) nv.removeVolume(v);
+      applyLayer();
+    } catch (error) {
+      ({ lut, labels, atlasKey } = previous);
+      for (const v of vols) if (nv.volumes.includes(v)) nv.removeVolume(v);
+      for (const v of old) if (!nv.volumes.includes(v)) nv.addVolume(v);
+      throw error;
+    }
+    toast(`${a.name}${why ? " · " + why : ""}`);
+  } catch (error) {
+    if (request === atlasRequest) {
+      console.warn("Unable to load atlas:", a.name, error);
+      toast(`Could not load ${a.name}. ${atlasKey ? "The previous atlas is still available." : "The anatomy view is still available."}`);
+    }
+  } finally {
+    clearTimeout(timeout);
+    controller.abort();
+  }
 }
 function showRegion(idx) {
   const name = labels[idx] || "";
@@ -460,46 +502,68 @@ async function toggleTracts() {
 
 // ---- chat (live AI; can switch the atlas with [[ATLAS:key]]) ----
 $("ask").onsubmit = async e => {
-  e.preventDefault(); const q = $("q").value.trim(); if (!q) return;
+  e.preventDefault();
+  const submit = e.currentTarget.querySelector("button");
+  const q = $("q").value.trim(); if (!q || submit.disabled) return;
+  submit.disabled = true;
   const box = $("answer"); box.style.display = "block"; box.textContent = "Thinking…";
+  try { await answerQuestion(q, box); }
+  catch (error) {
+    console.warn("Unable to answer guide question:", error);
+    box.textContent = "The guide couldn’t finish that answer. Please try again.";
+  } finally { submit.disabled = false; }
+};
+
+async function answerQuestion(q, box) {
   const list = Object.entries(ATLASES).map(([k, a]) => `${k}: ${a.name} (${a.use})`).join("; ");
-  const context = [`Current atlas: ${ATLASES[atlasKey].name}`, `View: ${viewMode}`, `Stage: ${STAGES[stage]}`, $("pk").style.display === "block" ? `Tau-PET kinetics simulator open: ${$("pkOut").textContent}` : "", voxMM > 1 ? `Template shown at ${voxMM} mm voxels (partial-volume demo)` : "", layer === "twin" && twFit ? `Digital twin layer on (made-up data): person ${twP}, next scan in ${twFit.wait.toFixed(2)} y. ${TWIN_ABOUT}` : "", selected ? `Selected region: ${selected} (${infoOf(selected)})` : "No region selected",
+  const context = [`Current atlas: ${ATLASES[atlasKey]?.name ?? "none loaded"}`, `View: ${viewMode}`, `Stage: ${STAGES[stage]}`, $("pk").style.display === "block" ? `Tau-PET kinetics simulator open: ${$("pkOut").textContent}` : "", voxMM > 1 ? `Template shown at ${voxMM} mm voxels (partial-volume demo)` : "", layer === "twin" && twFit ? `Digital twin layer on (made-up data): person ${twP}, next scan in ${twFit.wait.toFixed(2)} y. ${TWIN_ABOUT}` : "", selected ? `Selected region: ${selected} (${infoOf(selected)})` : "No region selected",
     `Available atlases: ${list}.`, "If a different atlas would represent the question better (anatomical precision, research convention, statistical relevance), end your answer with exactly one tag [[ATLAS:key]]; otherwise no tag."].join("\n");
   const r = window.askAI ? await window.askAI({ question: q, context, page: "Black Box brain atlas" }) : null;
   let text, key = null, why = "", meta = "";
   if (r && r.text) { const m = r.text.match(/\[\[ATLAS:(\w+)\]\]/); if (m && ATLASES[m[1]]) { key = m[1]; why = "suggested by the AI guide"; } text = r.text.replace(/\[\[ATLAS:\w+\]\]/g, "").trim(); meta = r.model ? `Answered by ${r.model} · educational, not medical advice` : ""; }
-  else { const low = q.toLowerCase();
-    if (/start|first|begin|earliest/.test(low)) text = "Tau tangles usually appear first in the locus coeruleus (brainstem), then transentorhinal and entorhinal cortex (Braak I–II), limbic regions (III), temporal neocortex (IV), association cortex (V) and finally primary sensory, motor and visual cortex (VI).";
+  else { const low = q.toLowerCase().replace(/’/g, "'");
+    if (/^(?:what is |what'?s |define )?learning[?.!]*$/.test(low)) text = "Learning is a lasting change in what you know or how you respond as a result of experience. With practice or feedback, activity and connections in brain circuits can change, making a skill or memory easier to use later.";
+    else if (/start|first|begin|earliest/.test(low)) text = "Tau tangles usually appear first in the locus coeruleus (brainstem), then transentorhinal and entorhinal cortex (Braak I–II), limbic regions (III), temporal neocortex (IV), association cortex (V) and finally primary sensory, motor and visual cortex (VI).";
     else if (/reference|cerebell/.test(low)) text = infoOf("Cerebellum");
-    else if (/twin|forecast|next scan|digital/.test(low)) { text = TWIN_ABOUT; await setTwin(twP); }
+    else if (/twin|forecast|next scan|digital/.test(low)) { text = TWIN_ABOUT; if (nv?.volumes[0]) setTwin(twP).catch(console.warn); }
     else if (/pet|suvr|tracer|flortaucipir|kinetic/.test(low)) { text = PK_ABOUT; openPK(); }
     else if (/partial volume|voxel|resolution/.test(low)) text = PV_ABOUT;
     else if (/tract|dti|diffusion|white matter/.test(low)) text = TRACT_NOTE;
     else if (/stage/.test(low)) text = "Current stage: " + STAGES[stage] + ".";
     else if (/\btau\b|alzheimer|braak|tangle/.test(low) && !REGION_Q.some(([re]) => re.test(low))) text = "Tau is a protein that normally steadies the internal scaffolding (microtubules) of neurons. In Alzheimer's disease it misfolds into tangles that spread between connected regions in a typical order, the Braak stages I–VI. The orange overlay shows that spread; change the stage from the menu. Current stage: " + STAGES[stage] + ".";
     else if (REGION_Q.some(([re]) => re.test(low))) { const [qre, lre] = REGION_Q.find(([re]) => re.test(low)), k = pickAtlas(q);
+      const region = low.match(qre)[0];
+      box.textContent = infoOf(region) || "Looking for the matching atlas region…";
       if (k) await loadAtlas(k, "best match for your question");
       let hit = locate(lre);
       if (!hit && atlasKey !== "aal") { await loadAtlas("aal", "this atlas can place it"); hit = locate(lre); }
-      const info = infoOf(low.match(qre)[0]) || infoOf(hit && hit[0]); key = atlasKey;
+      const info = infoOf(region) || infoOf(hit && hit[0]); key = atlasKey;
       text = hit ? `${hit[0].replace(/_/g, " ")}: ${info} The crosshair now marks it (MNI ≈ ${hit[1].join(", ")} mm).`
-                 : `${info} It isn't labelled in the ${ATLASES[atlasKey].name} atlas; right-click → Atlas to try another.`; }
+                 : `${info} ${atlasKey ? `The ${ATLASES[atlasKey].name} atlas does not label this region.` : "Load an atlas to highlight this region."}`; }
     else if (selected) text = selected.replace(/_/g, " ") + ": " + infoOf(selected);
     else text = "Click a region and ask about it, or right-click for views, atlases and tools.";
     key = key || pickAtlas(q); why = "best match for your question"; meta = "Live guide offline · built-in notes"; }
   box.innerHTML = ""; box.append(text); if (window.askSources) askSources(box, r); if (meta) { const s = document.createElement("small"); s.textContent = meta; box.append(s); }
-  if (key && key !== atlasKey) await loadAtlas(key, why);
-};
+  if (key && key !== atlasKey) void loadAtlas(key, why);
+}
 
 // ---- start ----
 (async () => {
+  const viewer = await import("https://cdn.jsdelivr.net/npm/@niivue/niivue@0.69.0/+esm");
+  const { Niivue } = viewer;
+  ({ NVImage, SLICE_TYPE } = viewer);
   nv = new Niivue({ backColor: [0, 0, 0, 1], show3Dcrosshair: true, dragAndDropEnabled: true, isColorbar: false,
     onLocationChange: d => { crossVox = d.vox; const v = (d.values || []).find((x, i) => i > 0 && nv.volumes[i] && nv.volumes[i]._atlas && Math.round(x.value) > 0);
       showRegion(v ? Math.round(v.value) : 0); if (viewMode === "1D") drawProfile(); } });
   await nv.attachTo("gl"); nv.opts.multiplanarForceRender = true;
   await nv.loadVolumes([{ url: MAIN + "mni152.nii.gz" }]);
-  await loadAtlas("aal"); setView("3D"); $("loading").remove();
+  if (!nv.volumes[0]) throw new Error("No brain template was loaded");
+  setView("3D"); $("loading").remove();
+  void loadAtlas("aal");
   window.__bb = { nv, setView, setTwin, twin: () => ({ tw, twP, twFit, twYear }), setYear: y => { twYear = y; applyLayer(); }, loadAtlas, openScanFromUrl: async u => { const b = await (await fetch(u)).blob(); await openScan(new File([b], u.split("/").pop())); }, scans, EDITS, edit, applyVersion, openPK, pkRun, pkReset, setVoxel, PK };   // test handle
-})().catch(e => { $("loading").textContent = "Could not load the brain (" + e.message + ")."; });
+})().catch(error => {
+  console.warn("Unable to start brain viewer:", error);
+  $("loading").textContent = "The brain template could not load. Try the classic view from the top menu.";
+});
 </script>
 </body></html>
