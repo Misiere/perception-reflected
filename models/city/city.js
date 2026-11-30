@@ -4,6 +4,8 @@ import * as THREE from "three";
 import { buildConcept, label, textCanvas } from "./kinds.js";
 import { buildPark } from "../nephron/park.js";
 import { makeHandRig } from "./hands.js";
+import { buildCellWorld } from "./cell-world.js";
+import { bindDragLook } from "./camera-controls.js";
 import { mountConsole, CONSOLE_CSS } from "../nephron/console.js";
 import { NEPHRON_BOOK, SEGMENT_PAGES } from "../nephron/book.js";
 
@@ -164,24 +166,39 @@ const PORTAL = (() => { const [col, row] = SLOT.renl, used = DATA.concepts.filte
   const loop = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-1.5, 9, 0], [-1.5, 3, 0], [0, 1.5, 0], [1.5, 3, 0], [1.5, 9, 0]].map(p => new THREE.Vector3(...p))), 60, 0.45, 10), new THREE.MeshStandardMaterial({ color: "#8fd3c7", emissive: "#24504a" })); g.add(loop);
   const l = label(["The Nephron", "Nephron Park below · press E"], 16, { size: 70 }); l.position.y = 13; g.add(l); }
 
+// A permanent in-world gate in the Cells and Genes district.
+const CELL_GATE = (() => {const [col,row]=SLOT.cell,used=DATA.concepts.filter(c=>c.d==='cell').length,[i,j]=lotOrder[used];return {x:col*DW+BLV/2+(i+.5)*CELL,z:row*DW+BLV/2+(j+.5)*CELL};})();
+{const g=new THREE.Group();g.position.set(CELL_GATE.x,.3,CELL_GATE.z);scene.add(g);const arch=new THREE.Mesh(new THREE.TorusGeometry(5,.55,12,40,Math.PI),new THREE.MeshStandardMaterial({color:'#b6eb9e',emissive:'#2c6a49',emissiveIntensity:.6}));g.add(arch);const core=new THREE.Mesh(new THREE.IcosahedronGeometry(2.2,1),new THREE.MeshStandardMaterial({color:'#6acdd2',wireframe:true}));core.position.y=3;g.add(core);const name=label(['Cell District','Live cells · instruments · enter E'],19,{size:65});name.position.y=11;g.add(name);}
+
 // ---------- player: walk, look, aerial view ----------
 const P = { x: PX, z: PZ + 22, yaw: Math.PI, pitch: -0.05, aerial: false, speed: 7 };
-const keys = new Set(); let lookActive = false;
-addEventListener("keydown", e => { if (e.target.closest?.("input,textarea,select")) return; keys.add(e.code);
+const keys = new Set();
+addEventListener("keydown", e => { if (e.target.closest?.("input,textarea,select")) return; if(e.repeat && ["KeyE","KeyC","KeyB","KeyP","KeyV","KeyR","KeyH"].includes(e.code))return; if (mode === "cell") {
+    if (e.code === "Escape") { cellWorld.closePanel(); closeOverlays(); document.exitPointerLock?.(); keys.clear(); return; }
+    if (e.code === "KeyC") { keys.clear(); cellWorld.togglePanel(); return; }
+    if (e.code === "KeyE") { keys.clear(); cellWorld.interact(P); return; }
+    if (e.code === "KeyB") { if(cellWorld.panelOpen)return; openBook(cellWorld.selectedConcept || "membrane"); keys.clear(); return; }
+    if (cellWorld.panelOpen || !book.hidden) return;
+    if (e.code === "KeyV") { P.aerial=!P.aerial; return; }
+    keys.add(e.code); return;
+  } keys.add(e.code);
   if (e.code === "KeyB") toggleBook(); if (e.code === "KeyP") togglePhone(); if (e.code === "KeyV") P.aerial = !P.aerial; if (e.code === "Escape") closeOverlays(); if (e.code === "KeyH") $("help").hidden = !$("help").hidden; if (e.code === "KeyE") useE(); if (e.code === "KeyC" && mode === "park") toggleConsole(); if (e.code === "KeyR" && mode === "park") toggleRide(); });
 addEventListener("keyup", e => keys.delete(e.code));
-canvas.addEventListener("click", () => { if (!mobile && !overlayOpen()) canvas.requestPointerLock?.(); });
-document.addEventListener("pointerlockchange", () => lookActive = document.pointerLockElement === canvas);
-addEventListener("mousemove", e => { if (!lookActive) return; P.yaw -= e.movementX * 0.0022; P.pitch = Math.max(-1.3, Math.min(1.2, P.pitch - e.movementY * 0.0022)); });
+// Permission-free camera input, with independent keyboard and touch fallbacks.
+const dragLook=bindDragLook(canvas,P,overlayOpen);
+addEventListener("blur",()=>{keys.clear();dragLook.stop();touch.vx=touch.vz=0;});
+document.addEventListener("visibilitychange",()=>{if(document.hidden){keys.clear();dragLook.stop();}});
 // touch: left half = joystick, right half = look
 const touch = { move: null, look: null, vx: 0, vz: 0 };
 canvas.addEventListener("touchstart", e => { for (const t of e.changedTouches) { if (t.clientX < innerWidth / 2 && !touch.move) { touch.move = { id: t.identifier, x: t.clientX, y: t.clientY }; $("joy").style.cssText = `display:block;left:${t.clientX - 50}px;top:${t.clientY - 50}px`; } else if (!touch.look) touch.look = { id: t.identifier, x: t.clientX, y: t.clientY }; } }, { passive: true });
 canvas.addEventListener("touchmove", e => { for (const t of e.changedTouches) {
   if (touch.move && t.identifier === touch.move.id) { const dx = (t.clientX - touch.move.x) / 50, dy = (t.clientY - touch.move.y) / 50, m = Math.min(1, Math.hypot(dx, dy)); const a = Math.atan2(dy, dx); touch.vx = Math.cos(a) * m; touch.vz = Math.sin(a) * m; $("knob").style.transform = `translate(${touch.vx * 30}px,${touch.vz * 30}px)`; }
   if (touch.look && t.identifier === touch.look.id) { P.yaw -= (t.clientX - touch.look.x) * 0.005; P.pitch = Math.max(-1.3, Math.min(1.2, P.pitch - (t.clientY - touch.look.y) * 0.005)); touch.look.x = t.clientX; touch.look.y = t.clientY; } } }, { passive: true });
+canvas.addEventListener("touchcancel",()=>{touch.move=null;touch.look=null;touch.vx=touch.vz=0;$("joy").style.display="none";});
 canvas.addEventListener("touchend", e => { for (const t of e.changedTouches) { if (touch.move && t.identifier === touch.move.id) { touch.move = null; touch.vx = touch.vz = 0; $("joy").style.display = "none"; } if (touch.look && t.identifier === touch.look.id) touch.look = null; } });
 
 function blocked(x, z) {   // buildings stand on 13 m plinths; the player cannot walk through them
+  if (mode === "cell") return cellWorld.blocked(x,z);
   if (mode === "park") { const b = park.bounds; return x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ; }
   const c = Math.floor(x / DW), r = Math.floor(z / DW), i = Math.floor((x - c * DW - BLV / 2) / CELL), j = Math.floor((z - r * DW - BLV / 2) / CELL);
   const lot = lots.get(`${c},${r},${i},${j}`); if (lot && Math.abs(x - lot.x) < 7 && Math.abs(z - lot.z) < 7) return true;
@@ -189,6 +206,8 @@ function blocked(x, z) {   // buildings stand on 13 m plinths; the player cannot
   return x < minX - 30 || z < minZ - 30 || x > maxX + 30 || z > maxZ + 30;
 }
 function move(dt) {
+  const yawInput=(keys.has("KeyL")?1:0)-(keys.has("KeyJ")?1:0),pitchInput=(keys.has("KeyI")?1:0)-(keys.has("KeyK")?1:0);
+  P.yaw-=yawInput*1.8*dt;P.pitch=Math.max(-1.3,Math.min(1.2,P.pitch+pitchInput*1.4*dt));
   let f = 0, s = 0; if (keys.has("KeyW") || keys.has("ArrowUp")) f += 1; if (keys.has("KeyS") || keys.has("ArrowDown")) f -= 1; if (keys.has("KeyA") || keys.has("ArrowLeft")) s -= 1; if (keys.has("KeyD") || keys.has("ArrowRight")) s += 1;
   f -= touch.vz; s += touch.vx; const sp = P.speed * (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 2.4 : 1) * (P.aerial ? 4 : 1);
   const fx = -Math.sin(P.yaw), fz = -Math.cos(P.yaw), dx = (fx * f + -fz * s) * sp * dt, dz = (fz * f + fx * s) * sp * dt;
@@ -226,7 +245,7 @@ function renderCard() {
   const links = document.createElement("p"); links.className = "links"; links.textContent = `${ADJ[c.id].length} road${ADJ[c.id].length === 1 ? "" : "s"}: ` + ADJ[c.id].map(l => `${l.rev ? "←" : "→"} ${byId[l.to].name}`).join(" · ");
   const row = document.createElement("div"); row.className = "row";
   const b1 = button("Open in book (B)", () => openBook(c.id)), b2 = button("Connections (P)", () => openPhone("conn"));
-  row.append(b1, b2); if (c.q) { const a = document.createElement("a"); a.href = `../study.html?q=${encodeURIComponent(c.q)}`; a.textContent = "Study atlas ↗"; a.target = "_blank"; a.rel = "noopener"; row.append(a); }
+  row.append(b1, b2); if (["fick","membrane","arrhenius","antibody","atp","inhibition"].includes(c.id)) row.append(button("Enter Cell District", () => openCellLab(c.id))); if (c.q) { const a = document.createElement("a"); a.href = `../study.html?q=${encodeURIComponent(c.q)}`; a.textContent = "Study atlas ↗"; a.target = "_blank"; a.rel = "noopener"; row.append(a); }
   el.append(chip, h, who, eq, t, links, row);
 }
 const button = (txt, fn) => { const b = document.createElement("button"); b.type = "button"; b.textContent = txt; b.onclick = fn; return b; };
@@ -284,6 +303,7 @@ function openBook(id) {
     li.append(rel, read, why, go); ul.append(li); }
   page.append(chip, h, who, eq, t, kind, h3, ul);
   if (c.q) { const a = document.createElement("a"); a.href = `../study.html?q=${encodeURIComponent(c.q)}`; a.target = "_blank"; a.rel = "noopener"; a.textContent = "Read the related notes in the Study atlas ↗"; page.append(a); }
+  if (["fick","membrane","arrhenius","antibody","atp","inhibition"].includes(c.id)) page.append(button("Enter Cell District", () => openCellLab(c.id)));
   page.append(button("Walk me there", () => navigate(c.id)));
   list.querySelectorAll(".entry").forEach(b => b.classList.toggle("on", b.dataset.id === c.id)); page.scrollTop = 0; page.focus();
 }
@@ -372,7 +392,7 @@ function phoneEdit() {
   pbody.append(io, para(`${edits.add.length} roads added, ${edits.del.length} removed.`));
 }
 const para = t => { const p = document.createElement("p"); p.textContent = t; return p; }, heading = t => { const h = document.createElement("h3"); h.textContent = t; return h; };
-const overlayOpen = () => !book.hidden || !phone.hidden || !$("ncPanel").hidden;
+const overlayOpen = () => (mode === "cell" && cellWorld.panelOpen) || !book.hidden || !phone.hidden || !$("ncPanel").hidden || !$("help").hidden;
 function closeOverlays() { book.hidden = true; phone.hidden = true; $("help").hidden = true; $("ncPanel").hidden = true; }
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = closeOverlays);
 $("btnBook").onclick = () => mode === "park" ? openNephronBook(parkFocus?.id || "model") : toggleBook(); $("btnPhone").onclick = () => togglePhone(); $("btnAerial").onclick = () => { P.aerial = !P.aerial; };
@@ -382,10 +402,16 @@ const toast = t => { const el = $("toast"); el.textContent = t; el.hidden = fals
 let mode = "city", parkFocus = null, ride = null, cityPos = null;
 document.head.append(Object.assign(document.createElement("style"), { textContent: CONSOLE_CSS }));
 const park = buildPark({ label, textCanvas, mobile });
+let cellCityPos=null;
+const cellWorld = buildCellWorld({label,onExit:leaveCellWorld,onBook:id=>openBook(id)});
+function leaveCellWorld() { cellWorld.leave(); mode="city"; Object.assign(P,cellCityPos||{x:CELL_GATE.x,z:CELL_GATE.z+14,yaw:0,speed:7}); $("hud").hidden=false; $("tools").hidden=false; keys.clear(); touch.vx=touch.vz=0; document.exitPointerLock?.(); }
+
 const nc = mountConsole($("ncBody"), { onChange: r => park.update(r), onBook: id => openNephronBook(id) });
 function toggleConsole() { const p = $("ncPanel"); p.hidden = !p.hidden; if (!p.hidden) { book.hidden = true; phone.hidden = true; document.exitPointerLock?.(); } }
 $("btnConsole").onclick = toggleConsole; $("btnRide").onclick = () => toggleRide(); $("btnEnter").onclick = () => useE();
 function useE() {
+  if (mode === "city" && Math.hypot(P.x-CELL_GATE.x,P.z-CELL_GATE.z)<14) { openCellLab(); return; }
+
   if (mode === "city" && Math.hypot(P.x - PORTAL.x, P.z - PORTAL.z) < 14) { cityPos = { x: P.x, z: P.z, yaw: P.yaw }; mode = "park"; Object.assign(P, park.spawn, { pitch: 0.12, aerial: false }); setFocus(null); nav = null; drawNav(); scene.fog && 0;
     toast("Nephron Park: walk down from cortex to papilla. C opens the control desk, R rides along with the filtrate, E at the arch leaves."); }
   else if (mode === "park" && Math.hypot(P.x - park.exitAt.x, P.z - park.exitAt.z) < 10) { mode = "city"; ride = null; Object.assign(P, cityPos || { x: PORTAL.x, z: PORTAL.z + 14, yaw: 0 }); $("card").hidden = true; parkFocus = null; }
@@ -416,8 +442,16 @@ function parkCard() {
 function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
 addEventListener("resize", resize); resize();
 const clock = new THREE.Clock(); let miniT = 0;
-renderer.setAnimationLoop(() => {
+let lastRenderAt=0;
+renderer.setAnimationLoop((now) => {
+  if(now-lastRenderAt<1000/(mobile?24:30))return;lastRenderAt=now;
   const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  if (mode === "cell") {
+    if (!overlayOpen()) move(dt);
+    cellWorld.update(overlayOpen()?0:dt,P,camera);
+    $("parkTools").hidden=true; $("mini").hidden=true; $("btnEnter").hidden=true;
+    renderer.render(cellWorld.currentScene,camera);return;
+  }
   hands.update(dt, !phone.hidden, phone, t);
   if (mode === "park") {
     if (!overlayOpen() && !ride) move(dt);
@@ -428,6 +462,7 @@ renderer.setAnimationLoop(() => {
     $("parkTools").hidden = false; $("mini").hidden = true; renderer.render(park.scene, camera); hands.render(); return;
   }
   $("parkTools").hidden = true; $("mini").hidden = false; $("btnEnter").hidden = Math.hypot(P.x - PORTAL.x, P.z - PORTAL.z) > 14; $("btnEnter").textContent = "Enter Nephron Park (E)";
+  if (Math.hypot(P.x-CELL_GATE.x,P.z-CELL_GATE.z)<14) { $("btnEnter").hidden=false; $("btnEnter").textContent="Enter Cell District (E)"; }
   if (!overlayOpen()) move(dt);
   if (P.aerial) { camera.position.set(P.x, 150, P.z + 110); camera.lookAt(P.x, 0, P.z - 10); }
   else { camera.position.set(P.x, 1.7, P.z); camera.rotation.set(P.pitch, P.yaw, 0, "YXZ"); }
@@ -441,4 +476,15 @@ renderer.setAnimationLoop(() => {
 });
 $("loading").remove();
 if (!localStorage.getItem("biochem-city-seen")) { $("help").hidden = false; localStorage.setItem("biochem-city-seen", "1"); }
-window.__city = { snap: () => { hands.update(1, !phone.hidden, phone, 0); renderer.render(mode === "park" ? park.scene : scene, camera); hands.render(); return canvas.toDataURL("image/png"); }, DATA, byId, ADJ: () => ADJ, P, route, navigate, openBook, openPhone, setFocus, BOULEVARDS, lots, focus: () => focus, edits: () => edits, nav: () => nav, PORTAL, park, nc, useE, mode: () => mode, toggleRide, openNephronBook };   // test handle
+window.__city = { snap: () => { hands.update(1, !phone.hidden, phone, 0); renderer.render(mode === "cell" ? cellWorld.currentScene : mode === "park" ? park.scene : scene, camera); hands.render(); return canvas.toDataURL("image/png"); }, DATA, byId, ADJ: () => ADJ, P, route, navigate, openBook, openPhone, setFocus, BOULEVARDS, lots, focus: () => focus, edits: () => edits, nav: () => nav, PORTAL, park, nc, useE, mode: () => mode, cellWorld, openCellLab, toggleRide, openNephronBook };   // test handle
+
+// Enter the live district in the same renderer while preserving the city position.
+function openCellLab(concept = focus?.id || 'membrane') {
+  if (mode !== "cell") cellCityPos={x:P.x,z:P.z,yaw:P.yaw,pitch:P.pitch,speed:P.speed};
+  closeOverlays(); keys.clear();touch.vx=touch.vz=0;setFocus(null);nav=null;drawNav();
+  mode="cell";Object.assign(P,cellWorld.spawn);cellWorld.enter(concept);$("hud").hidden=true;$("tools").hidden=true;document.exitPointerLock?.();
+}
+$('btnCellLab').onclick=()=>openCellLab();
+
+const requestedConcept=new URLSearchParams(location.search).get('concept');
+if(requestedConcept && byId[requestedConcept]) { $('help').hidden=true; openBook(requestedConcept); }

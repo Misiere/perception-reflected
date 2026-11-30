@@ -14,7 +14,9 @@ cp models/blackbox.html models/blackbox-classic.html models/blackbox-classic.sb3
 cp models/data/twin.json public/models/data/
 cp models/data/city.json public/models/data/
 cp models/concourse.html public/models/
-mkdir -p public/models/city && cp models/city/*.js public/models/city/
+mkdir -p public/models/city && cp models/city/*.js models/city/*.css public/models/city/
+mkdir -p public/models/cell-lab && cp models/cell-lab/*.js public/models/cell-lab/
+mkdir -p public/models/vendor && cp models/vendor/three.module.js models/vendor/THREE-LICENSE.txt public/models/vendor/
 mkdir -p public/models/nephron && cp models/nephron/*.js public/models/nephron/
 cp models/kidneys.html public/models/
 # The public address. Change this one line if you move to a custom .com later.

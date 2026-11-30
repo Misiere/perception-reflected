@@ -1,0 +1,6 @@
+const assert=require('node:assert/strict');const A=require('../../models/cell-lab/assay.js');
+const rows=A.parse(A.example()),r=A.evaluate(rows);assert.ok(Math.abs(r.kon/.002-1)<.06);assert.ok(Math.abs(r.koff/.018-1)<.06);assert.ok(r.testRMSE<.012);assert.ok(r.testRMSE<r.constantRMSE&&r.testRMSE<r.initialRMSE);
+const changed=rows.map(x=>x.split==='test'?{...x,occupancy:1-x.occupancy}:x),r2=A.evaluate(changed);assert.equal(r.kon,r2.kon);assert.equal(r.koff,r2.koff);assert.notEqual(r.testRMSE,r2.testRMSE);
+assert.throws(()=>A.parse(A.example().replace('heldout,test','low,test')),/constant/);assert.throws(()=>A.parse(A.example().replace('low,train,0,5','low,train,,5')),/Invalid time/);assert.equal(A.predict({time_s:40,ligand_nM:0,initial_occupancy:.8},.002,.018),.8*Math.exp(-.018*40));
+const ci=A.bootstrap(rows,r);for(const k of ['kon','koff','kd'])assert.ok(ci[k][0]<=ci[k][1]&&ci[k].every(Number.isFinite));
+console.log(JSON.stringify({result:'PASS',checks:['synthetic parameter recovery','held-out accuracy','test values cannot affect fitting','reject train/test condition leakage','reject missing measurements','analytical washout','finite bootstrap intervals'],fit:{kon:r.kon,koff:r.koff,testRMSE:r.testRMSE},intervals:ci},null,2));

@@ -60,15 +60,15 @@ input{background:#101114;color:var(--fg);border:1px solid #3a3b40;font:15px "Tim
 @media (max-width:700px){#mini{width:140px;height:108px}#tools{top:126px}#hud{max-width:calc(100% - 160px)}#hud .keys{display:none}#book{inset:0;grid-template-columns:1fr;grid-template-rows:40% 60%}#bookIdx{border-right:0;border-bottom:1px solid var(--line)}#card{max-height:34vh;font-size:14px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-</head><body>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<link rel="stylesheet" href="city/cell-world.css"></head><body>
 <canvas id="city" aria-label="Biochem City, a walkable 3D city. Use the Book for a readable version of every building."></canvas>
 <div id="loading">Building the city…</div>
-<div id="hud"><a href="../models.html">← Models</a> · <b>Biochem City</b> <span class="keys">· click to look · <kbd>WASD</kbd> walk · <kbd>Shift</kbd> run · <kbd>B</kbd> book · <kbd>P</kbd> phone · <kbd>V</kbd> aerial · <kbd>H</kbd> help</span></div>
+<div id="hud"><a href="../models.html">← Models</a> · <b>Biochem City</b> <span class="keys">· drag to look · <kbd>WASD</kbd> walk · <kbd>Shift</kbd> run · <kbd>B</kbd> book · <kbd>P</kbd> phone · <kbd>V</kbd> aerial · <kbd>H</kbd> help</span></div>
 <canvas id="mini" width="440" height="340" aria-label="Map: click a building to get directions"></canvas>
 <div id="parkTools" hidden><button id="btnConsole" type="button">Control desk (C)</button><button id="btnRide" type="button">Ride along (R)</button></div>
 <button id="btnEnter" type="button" hidden>Enter Nephron Park (E)</button>
-<div id="tools"><button id="btnBook" type="button">Book</button><button id="btnPhone" type="button">Phone</button><button id="btnAerial" type="button">Aerial</button></div>
+<div id="tools"><button id="btnBook" type="button">Book</button><button id="btnPhone" type="button">Phone</button><button id="btnAerial" type="button">Aerial</button><button id="btnCellLab" type="button">Cell District</button></div>
 <section id="card" hidden aria-live="polite"></section>
 <div id="navhud" hidden><span id="navarrow" aria-hidden="true">↑</span><span id="navtext"></span></div>
 <div id="joy"><div id="knob"></div></div>
@@ -96,11 +96,11 @@ input{background:#101114;color:var(--fg);border:1px solid #3a3b40;font:15px "Tim
   <h2>Biochem City</h2>
   <p>A city of the <a href="../study.html">Study atlas</a>. Each district is a field, running from mathematics and physics to mind and society. Each building is one idea, built as what it is: laws are monuments, processes move, molecules turn, disorders stand as figures with their signs.</p>
   <p>Walk up to a building and its roads light up along the streets to every connected idea, with arcs overhead naming the relation. Boulevards between districts are named after the discovery that joins those two fields.</p>
-  <p><kbd>WASD</kbd> or arrows to walk, click then move the mouse to look, <kbd>Shift</kbd> to run. On a phone, drag on the left to walk and on the right to look. <kbd>B</kbd> opens the field guide (every building as a page), <kbd>P</kbd> raises your phone (ask the AI guide anything, roads, directions, quiz, edit), <kbd>V</kbd> the aerial view. Click the map to get directions.</p>
+  <p><kbd>WASD</kbd> or arrows to walk, drag the mouse to look, <kbd>Shift</kbd> to run. <kbd>J/L</kbd> turn and <kbd>I/K</kbd> look up/down. On a phone, drag on the left to walk and on the right to look. <kbd>B</kbd> opens the field guide (every building as a page), <kbd>P</kbd> raises your phone (ask the AI guide anything, roads, directions, quiz, edit), <kbd>V</kbd> the aerial view. Click the map to get directions.</p>
   <p>In Nephron Park (bottom-right district) press <kbd>E</kbd> at the arch to go down into a walkable nephron. Its control desk (<kbd>C</kbd>) holds the intake hopper, hydration lever, glucose dial, ADH and aldosterone valves and a drug cabinet, with 1D and 2D views; <kbd>R</kbd> rides along with the filtrate.</p>
-  <p class="who">Teaching model; discoverer and year are the usual textbook attribution.</p>
+  <p class="who">Teaching model; discoverer and year are the usual textbook attribution. The Cell District gate in Cells and Genes leads into a live tissue simulation. Walk to instruments, press E to use them, and enter cells and binding pockets. C opens the control desk.</p>
   <button type="button" data-close>Start walking</button>
 </section>
 <script src="../assets/ask.js"></script>
-<script type="module" src="city/city.js"></script>
+<script src="cell-lab/engine.js"></script><script src="cell-lab/assay.js"></script><script src="cell-lab/gameplay.js"></script><script type="module" src="city/city.js"></script>
 </body></html>
