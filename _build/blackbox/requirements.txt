@@ -1,0 +1,4 @@
+numpy>=1.26,<3
+scipy>=1.12,<2
+pydantic>=2.7,<3
+jsonschema[format]>=4.22,<5

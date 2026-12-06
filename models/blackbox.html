@@ -37,6 +37,15 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font:1
 #file{display:none}
 #regionLink a{color:#ccc}#regionLink a:hover{color:#ffb347}
 #pk{position:fixed;left:14px;top:44px;width:min(600px,calc(100% - 28px));max-height:calc(100vh - 130px);overflow:auto;background:#000e;border:1px solid #333;padding:10px 12px;z-index:6;display:none;font:13px/1.45 Raleway,sans-serif}
+#pk{box-sizing:border-box}
+#pkTools{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#pkTools button,#registry button,#hint button{cursor:pointer}
+#pkTools button,#registry button{background:#161616;color:#eee;border:1px solid #555;font:inherit;padding:4px 8px}
+#registry{padding:0;width:min(1100px,calc(100% - 24px));max-width:none;height:min(830px,calc(100% - 24px));max-height:none;background:#0b0b0b;color:#eee;border:1px solid #555;overflow:hidden}
+#registry[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+#registry::backdrop{background:#000a}
+#registry header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px}
+#registry iframe{width:100%;height:100%;border:0;background:#fff}
 #pk h3{font:200 17px Poppins,sans-serif;margin:0 28px 6px 0}
 #pk canvas{width:100%;height:auto;display:block;background:#050505;border:1px solid #1d1d1d}
 #pk .ctl{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:10px 0 6px}
@@ -51,7 +60,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font:1
 </style></head>
 <body>
 <canvas id="gl"></canvas>
-<div id="hint"><a id="home" href="../models.html">← Models</a> · <b>Black Box</b> · <button id="menuBtn" aria-haspopup="menu">☰ Options</button> or right-click · <a href="blackbox-classic.html">classic</a></div>
+<div id="hint"><a id="home" href="../models.html">← Models</a> · <b>Black Box</b> · <button id="menuBtn" aria-haspopup="menu">☰ Options</button> or right-click · <button id="petBtn" type="button">Tau-PET</button> · <a href="blackbox-classic.html">classic</a></div>
+<dialog id="registry" aria-labelledby="registryTitle">
+  <header><strong id="registryTitle">Tau PET Off-Target Evidence &amp; Harmonization Registry</strong>
+  <form method="dialog"><button autofocus>Close</button></form></header>
+  <iframe id="registryFrame" title="Tau PET Off-Target Evidence and Harmonization Registry"></iframe>
+</dialog>
 <div id="loading">Loading brain…</div>
 <div id="card" aria-live="polite"><h3 id="region"></h3><p id="regionMeta"></p><p id="regionInfo"></p><p id="regionLink"></p></div>
 <div id="pk" role="dialog" aria-label="Tau-PET tracer kinetics simulator">
@@ -60,7 +74,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font:1
   <canvas id="pkc" width="1160" height="460" aria-label="Simulated time–activity curves and SUVR over time"></canvas>
   <div class="ctl">
     <label for="pkG">Group (Barret et al. 2017 means)<select id="pkG"><option value="AD">Alzheimer's disease (n = 8)</option><option value="AHV">Older, healthy (n = 4)</option><option value="YHV">Young, healthy (n = 4)</option></select></label>
-    <label for="pkR">Target region<select id="pkR"><option value="lt">Lateral temporal</option><option value="mt">Mesial temporal</option><option value="fr">Frontal</option><option value="pa">Parietal</option><option value="oc">Occipital</option></select></label>
+    <label for="pkR">Target region<select id="pkR"><option value="lt">Lateral temporal</option><option value="mt">Mesial temporal</option><option value="fr">Frontal</option><option value="pa">Parietal</option><option value="oc">Occipital</option><option value="pu">Putamen (off-target example)</option></select></label>
     <label for="pkB">Tau binding: k3 × <output id="pkBo">1.00</output><input type="range" id="pkB" min="0" max="3" step="0.05" value="1"></label>
     <label for="pkF">Blood flow: K1 and k2 × <output id="pkFo">1.00</output><input type="range" id="pkF" min="0.6" max="1.4" step="0.02" value="1"></label>
     <label for="pkW">SUVR window<select id="pkW"><option value="80,100">80–100 min (standard)</option><option value="110,130">110–130 min</option><option value="160,180">160–180 min</option></select></label>
@@ -72,14 +86,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font:1
     <label for="pkk3">k3 (/min)<input type="number" id="pkk3" step="0.001" min="0"></label>
     <label for="pkk4">k4 (/min)<input type="number" id="pkk4" step="0.001" min="0.001"></label>
   </div>
+  <div class="ctl">
+    <label>Target blood fraction<input id="pkVb" type="number" min="0" max="0.99" step="0.01" value="0.05"></label>
+    <label>Parent fraction at 90 min<input id="pkParent" type="number" min="0.101" max="0.99" step="0.001" value="0.173"></label>
+    <label>Vascular curve<select id="pkVascular"><option value="total_plasma_proxy">Total plasma proxy</option><option value="legacy_parent_proxy">Legacy parent proxy</option></select></label>
+    <label for="pkTime">Acquisition time <output id="pkClock">90 min</output><input id="pkTime" type="range" min="0" max="210" step="1" value="90"></label>
+  </div>
+  <div id="pkTools"><button id="pkPlay" type="button">Play scan</button>
+    <button id="pkExport" type="button" disabled>Export run JSON</button>
+    <button id="pkRegistry" type="button">Off-target evidence registry</button></div>
   <p id="pkOut" aria-live="polite"></p>
   <details><summary>Method, evidence and limits</summary>
-    <p><b>Model.</b> Reversible two-tissue compartment model with 5% blood volume, the model Barret et al. found fits flortaucipir over 210 minutes (the one-tissue model fit poorly). Rate constants are their group means from arterial-input scans (Table 2, 130 min of data, 16 people). k3 and k4 were the least well determined (errors up to about 25%); their ratio k3/k4 is more reliable. Type your own values into K1–k4 to test other estimates.</p>
-    <p><b>Assumption.</b> The paper shows the measured plasma curve only as a figure, so this uses a generic plasma shape (Feng et al. 1993) times a parent fraction set to the reported 17.3% at 90 minutes. With the Alzheimer's · lateral temporal defaults it gives a +16% SUVR rise from 80–100 to 110–130 min and +36% by 160–180 min; Barret reported about +20% and +30%. Treat absolute values as illustrative.</p>
-    <p><b>What the numbers mean.</b> True DVR is V<sub>T</sub>(target) / V<sub>T</sub>(reference) at equilibrium; BP<sub>ND</sub> = DVR − 1. In Alzheimer's the SUVR keeps rising for over three hours (no equilibrium), so it depends on scan timing and on blood flow even when tau is unchanged; that is why trials fix the window. SUVRs also depend on the target and reference regions and the processing pipeline, so values from different studies are not interchangeable; the CenTauR scale (Villemagne et al. 2023; Leuzy et al. 2024) is the effort to put tracers on one scale.</p>
-    <p><b>What tau PET cannot show.</b> It is an aggregate, tracer-dependent signal: it does not identify which cells or cell compartments hold tau, or which molecular form. Off-target binding (for flortaucipir, basal ganglia and choroid plexus; Barret found different putamen kinetics, with k4 about double) and partial-volume loss in atrophied cortex both distort regional values.</p>
+    <p><b>Model.</b> Both regions use reversible 2TCM with a vascular contribution. Presets reconstruct rates from Barret et al. Table 2 group means. Reference blood fraction is 5%. The parent-corrected arterial curve drives tissue. The vascular term uses total radiolabeled whole blood in measured studies. Here total plasma is the default proxy and the original parent plasma proxy is selectable.</p>
+    <p><b>Input uncertainty.</b> A synthetic Feng-shaped total plasma curve is multiplied by a parent fraction curve anchored to the reported 17.3% mean at 90 minutes (SD 7 percentage points, n = 16). That single measurement leaves the tail and early peak uncertain. Barret reported increases up to about 20% and 30% in AD for the two later windows. Use those as study context for the simulated shifts.</p>
+    <p><b>Readouts.</b> SUVR is the ratio of integrated PET signals from target and cerebellar cortex. Model DVR uses tissue distribution volumes. DVR−1 is a reference-derived index. Calling it specific binding potential requires negligible specific binding in the reference and matched nondisplaceable volumes. The fitted target k3/k4 is shown separately. Both k3 and k4 can be weakly identified, especially for some regions. Their ratio was generally more precise in Barret’s fits.</p>
+    <p><b>Confounders.</b> The flow control scales target K1 and k2 together and holds both distribution volume and k3/k4 fixed. SUVR can still move. The preset ROIs have no voxel crosswalk to the display atlases. See the evidence registry for off-target binding and choroid plexus spill-in, partial volume and atrophy, and the protocol requirements for harmonization. Registry results do not change simulation parameters.</p>
     <p><b>Clinical context.</b> In the 2024 Alzheimer's Association criteria, tau PET is a later-changing Core 2 biomarker used for staging: stage A (amyloid positive, tau PET negative), B (tau limited to medial temporal lobe), C (moderate neocortical uptake), D (high neocortical uptake), without fixed numeric cut-points (Jack et al. 2024). Among 1,325 cognitively unimpaired people, progression to mild cognitive impairment was much more likely with amyloid plus neocortical tau (HR 19.2, 95% CI 10.9–33.7) or medial temporal tau (HR 14.6, 8.1–26.4) than with neither (Ossenkoppele et al. 2022). TRAILBLAZER-ALZ 2 (1,736 people) enrolled by tau PET level; donanemab slowed decline at 76 weeks in the low/medium tau group (iADRS change −6.02 vs −9.27 on placebo; Sims et al. 2023). In cognitively unimpaired people with high amyloid (≥ 68 Centiloid), flortaucipir signal in an Alzheimer's meta-region rose about 0.02–0.03 SUVR per year faster than in lower-amyloid groups (Knopman et al. 2021).</p>
-    <p><b>Sources.</b> Barret O et al. J Nucl Med 2017;58:1124–31 · Feng D et al. Int J Biomed Comput 1993;32:95–110 · Jack CR Jr et al. Alzheimers Dement 2024;20:5143–69 · Ossenkoppele R et al. Nat Med 2022;28:2381–7 · Sims JR et al. JAMA 2023;330:512–27 · Knopman DS et al. JAMA Neurol 2021;78:217–28 · Villemagne VL et al. Alzheimers Dement (Amst) 2023 · Leuzy A et al. 2024 (CenTauR). Background reading: <a href="https://radiologykey.com/compartmental-modeling-in-pet-kinetics/" target="_blank" rel="noopener">compartmental modeling in PET (Radiology Key)</a>. Teaching tool, not for clinical or research decisions.</p>
+    <p><b>Sources.</b> <a href="https://doi.org/10.2967/jnumed.116.182881" target="_blank" rel="noopener">Barret et al. 2017</a> · <a href="https://doi.org/10.1016/0020-7101(93)90049-C" target="_blank" rel="noopener">Feng et al. 1993</a> · Jack CR Jr et al. Alzheimers Dement 2024;20:5143–69 · Ossenkoppele R et al. Nat Med 2022;28:2381–7 · Sims JR et al. JAMA 2023;330:512–27 · Knopman DS et al. JAMA Neurol 2021;78:217–28 · Villemagne VL et al. Alzheimers Dement (Amst) 2023 · Leuzy A et al. 2024 (CenTauR). Background reading: <a href="https://radiologykey.com/compartmental-modeling-in-pet-kinetics/" target="_blank" rel="noopener">compartmental modeling in PET (Radiology Key)</a>. Teaching tool, not for clinical or research decisions.</p>
   </details>
 </div>
 <canvas id="oned" width="1640" height="420" aria-label="1D profile"></canvas>
@@ -91,6 +114,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font:1
 
 <script src="../assets/ask.js"></script>
 <script type="module">
+import { DEFAULT_INPUT, DT as PK_DT, END as PK_T, RATE_KEYS, WINDOWS, simulate, suvr } from "./blackbox/kinetics.mjs";
+import { buildRecord } from "./blackbox/record.mjs";
 let NVImage, SLICE_TYPE;
 const MAIN = "https://cdn.jsdelivr.net/gh/niivue/niivue@ee9aefce6ce0/packages/niivue/demos/images/";
 const DEMO = "https://cdn.jsdelivr.net/gh/niivue/niivue-demo-images@f6f98294c1fa/";
@@ -346,35 +371,74 @@ const PK = {
   oc: { YHV: [0.30, 2.81, 0.022, 0.69], AHV: [0.31, 4.21, 0.014, 0.72], AD: [0.28, 3.82, 0.018, 1.41] },
   lt: { YHV: [0.27, 2.89, 0.026, 0.65], AHV: [0.28, 4.35, 0.017, 0.63], AD: [0.24, 4.17, 0.020, 1.32] },
   mt: { YHV: [0.21, 2.53, 0.032, 0.83], AHV: [0.21, 3.78, 0.020, 0.71], AD: [0.20, 3.73, 0.021, 1.15] },
+  pu: { YHV: [0.35, 2.82, 0.068, 0.77], AHV: [0.35, 4.82, 0.041, 0.65], AD: [0.35, 4.30, 0.044, 1.17] },
   cb: { YHV: [0.30, 2.72, 0.029, 0.54], AHV: [0.29, 3.95, 0.019, 0.51], AD: [0.29, 3.69, 0.027, 0.62] },
 };
-const toK = ([K1, VND, k4, BP]) => ({ K1, k2: K1 / VND, k3: BP * k4, k4 });
-const PK_DT = 0.05, PK_T = 180;
-const pkPlasma = (() => {   // Feng 1993 shape (terminal slope -0.005/min) × parent fraction 0.9·e^(-bt)+0.1 with 17.3% parent at 90 min
-  const b = -Math.log((0.173 - 0.1) / 0.9) / 90, out = new Float64Array(Math.round(PK_T / PK_DT) + 1);
-  for (let i = 1; i < out.length; i++) { const t = i * PK_DT; out[i] = ((851.1225 * t - 21.8798 - 20.8113) * Math.exp(-4.1339 * t) + 21.8798 * Math.exp(-0.1191 * t) + 20.8113 * Math.exp(-0.005 * t)) * (0.9 * Math.exp(-b * t) + 0.1); }
-  return out; })();
-function pkTAC({ K1, k2, k3, k4 }) {   // Euler steps of dF/dt = K1·Cp − (k2+k3)F + k4·B, dB/dt = k3·F − k4·B; PET sees 0.95(F+B) + 0.05·Cp
-  const Cp = pkPlasma, C = new Float64Array(Cp.length); let F = 0, B = 0;
-  for (let i = 1; i < Cp.length; i++) { const dF = K1 * Cp[i - 1] - (k2 + k3) * F + k4 * B, dB = k3 * F - k4 * B; F += dF * PK_DT; B += dB * PK_DT; C[i] = 0.95 * (F + B) + 0.05 * Cp[i]; }
-  return { C, VT: K1 / k2 * (1 + k3 / k4) };
+const toK = ([K1, VND, k4, BP]) => ({ K1, k2: K1 / VND, k3: BP * k4, k4, vb: 0.05 });
+const pkIds = ["pkK1", "pkk2", "pkk3", "pkk4"];
+let pkBase = null, pkCustom = false, pkCache = null, pkRecord = null, pkTimer = null;
+function pkReset() {
+  pkBase = toK(PK[$("pkR").value][$("pkG").value]);
+  pkCustom = false;
+  $("pkB").value = 1; $("pkF").value = 1; $("pkVb").value = 0.05;
+  pkRun();
 }
-const pkWin = (C, a, b) => { let s = 0, n = 0; for (let i = Math.ceil(a / PK_DT); i < Math.round(b / PK_DT); i++) { s += C[i]; n++; } return s / n; };
-const pkSUVR = (tg, rf, a, b) => pkWin(tg.C, a, b) / pkWin(rf.C, a, b);
-let pkBase = null;
-function pkReset() { pkBase = toK(PK[$("pkR").value][$("pkG").value]); $("pkB").value = 1; $("pkF").value = 1; pkRun(); }
-function pkEff() { const b = +$("pkB").value, f = +$("pkF").value; return { K1: pkBase.K1 * f, k2: pkBase.k2 * f, k3: pkBase.k3 * b, k4: pkBase.k4 }; }
-function pkRun(fromInputs) {
-  if (fromInputs) { const v = ["pkK1", "pkk2", "pkk3", "pkk4"].map(id => +$(id).value); if (v.some(x => !(x >= 0)) || v[0] <= 0 || v[1] <= 0 || v[3] <= 0) return; pkBase = { K1: v[0], k2: v[1], k3: v[2], k4: v[3] }; $("pkB").value = 1; $("pkF").value = 1; }
-  const k = pkEff(), tg = pkTAC(k), rf = pkTAC(toK(PK.cb[$("pkG").value])), [a, b] = $("pkW").value.split(",").map(Number);
-  if (!fromInputs) [["pkK1", k.K1, 3], ["pkk2", k.k2, 4], ["pkk3", k.k3, 4], ["pkk4", k.k4, 4]].forEach(([id, v, d]) => $(id).value = v.toFixed(d));
-  $("pkBo").textContent = (+$("pkB").value).toFixed(2); $("pkFo").textContent = (+$("pkF").value).toFixed(2);
-  const suvr = pkSUVR(tg, rf, a, b), dvr = tg.VT / rf.VT, s80 = pkSUVR(tg, rf, 80, 100), s110 = pkSUVR(tg, rf, 110, 130), s160 = pkSUVR(tg, rf, 160, 180);
-  const curve = []; for (let t = 10; t <= PK_T - 1; t += 1) curve.push([t, pkWin(tg.C, t - 1, t + 1) / pkWin(rf.C, t - 1, t + 1)]);
-  $("pkOut").textContent = `SUVR ${a}–${b} min: ${suvr.toFixed(2)} · true DVR ${dvr.toFixed(2)} (BPND ${(dvr - 1).toFixed(2)}) · SUVR−1 vs BPND: ${dvr > 1.02 ? ((suvr - 1) / (dvr - 1) * 100 - 100).toFixed(0) + "%" : "n/a (no specific binding)"} · ` +
-    `SUVR change from 80–100 min: ${((s110 / s80 - 1) * 100).toFixed(0)}% at 110–130, ${((s160 / s80 - 1) * 100).toFixed(0)}% at 160–180 · VT target ${tg.VT.toFixed(2)}, reference ${rf.VT.toFixed(2)} mL/cm³`;
-  pkDraw(tg, rf, curve, dvr, a, b);
-  return { suvr, dvr, s80, s110, s160 };
+function pkControls() {
+  return { ...DEFAULT_INPUT, parent90: $("pkParent").valueAsNumber, vascular: $("pkVascular").value };
+}
+function pkEffectiveRates() {
+  const binding = +$("pkB").value, flow = +$("pkF").value;
+  return { ...pkBase, K1: pkBase.K1 * flow, k2: pkBase.k2 * flow,
+    k3: pkBase.k3 * binding, vb: $("pkVb").valueAsNumber };
+}
+function pkCompute() {
+  const input = pkControls(), group = $("pkG").value, region = $("pkR").value;
+  const rates = pkEffectiveRates();
+  const scaled = +$("pkB").value !== 1 || +$("pkF").value !== 1;
+  const refRates = toK(PK.cb[group]);
+  const key = JSON.stringify([group, region, rates, input]);
+  if (pkCache?.key !== key) {
+    const tg = simulate(rates, input), rf = simulate(refRates, input);
+    const curve = [];
+    for (let t = 10; t < PK_T; t++) curve.push([t, suvr(tg, rf, t - 1, t + 1)]);
+    pkCache = { key, tg, rf, curve, dvr: tg.VT / rf.VT,
+      values: WINDOWS.map(([a, b]) => suvr(tg, rf, a, b)) };
+  }
+  return { ...pkCache, input, group, region, rates, refRates,
+    origin: pkCustom || rates.vb !== 0.05 ? "user_edited"
+      : scaled ? "scenario_scaled" : "table_2_derived" };
+}
+function pkRun(fromInput = null) {
+  $("pkClock").value = `${$("pkTime").value} min`;
+  try {
+    if (fromInput) {
+      const i = pkIds.indexOf(fromInput);
+      const current = pkEffectiveRates();
+      const candidate = { ...current, [RATE_KEYS[i]]: $(fromInput).valueAsNumber, vb: $("pkVb").valueAsNumber };
+      simulate(candidate, pkControls());
+      pkBase = candidate; pkCustom = true; $("pkB").value = 1; $("pkF").value = 1;
+    }
+    const run = pkCompute();
+    const [a, b] = $("pkW").value.split(",").map(Number);
+    const index = WINDOWS.findIndex(w => w[0] === a && w[1] === b);
+    pkIds.forEach((id, i) => { $(id).value = Number(run.rates[RATE_KEYS[i]].toPrecision(7)); });
+    $("pkBo").value = (+$("pkB").value).toFixed(2);
+    $("pkFo").value = (+$("pkF").value).toFixed(2);
+    const [s80, s110, s160] = run.values, ratio = run.values[index], dvr = run.dvr;
+    $("pkOut").textContent = `SUVR ${a}–${b} min: ${ratio.toFixed(3)} · model DVR ${dvr.toFixed(3)} · DVR−1 ${(dvr-1).toFixed(3)} · target k3/k4 ${(run.rates.k3/run.rates.k4).toFixed(3)}. ` +
+      `Shift from 80–100 min: ${((s110/s80-1)*100).toFixed(1)}% at 110–130, ${((s160/s80-1)*100).toFixed(1)}% at 160–180.`;
+    if (run.region === "pu") $("pkOut").textContent += " Putamen is an off-target example; fitted retention is substrate-ambiguous.";
+    pkRecord = buildRecord(run, index, $("pkR").selectedOptions[0].textContent);
+    $("pkExport").disabled = false;
+    pkDraw(run.tg, run.rf, run.curve, dvr, a, b);
+    return { suvr: ratio, dvr, s80, s110, s160 };
+  } catch (error) {
+    pkRecord = null;
+    $("pkExport").disabled = true;
+    $("pkOut").textContent = error.message;
+    $("pkc").getContext("2d").clearRect(0, 0, $("pkc").width, $("pkc").height);
+    stopScan();
+  }
 }
 function pkDraw(tg, rf, curve, dvr, a, b) {
   const cv = $("pkc"), g = cv.getContext("2d"), W = cv.width, H = cv.height, half = W / 2; g.clearRect(0, 0, W, H);
@@ -384,23 +448,70 @@ function pkDraw(tg, rf, curve, dvr, a, b) {
   const line = (pts, c, w, dash) => { g.strokeStyle = c; g.lineWidth = w; g.setLineDash(dash || []); g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); g.setLineDash([]); };
   // left: time-activity curves
   let mx = 0; for (let i = 0; i < tg.C.length; i++) mx = Math.max(mx, tg.C[i], rf.C[i]);
-  const Y1 = v => H - 50 - v / mx * (H - 110), step = Math.round(1 / PK_DT), ser = C => { const p = []; for (let i = 0; i < C.length; i += step) p.push([X(0, i * PK_DT), Y1(C[i])]); return p; };
-  axes(0, "Tissue activity (relative units)", () => {}, () => {});
+  const Y1 = v => H - 50 - v / mx * (H - 110), step = Math.round(1 / PK_DT), ser = C => { const p = []; for (let i = 0; i < C.length; i += i < 2 / PK_DT ? 1 : step) p.push([X(0, i * PK_DT), Y1(C[i])]); return p; };
+  axes(0, "PET activity (relative units)", () => {}, () => {});
   g.fillStyle = "#ffb34722"; g.fillRect(X(0, a), 40, X(0, b) - X(0, a), H - 90);
   line(ser(tg.C), "#ffb347", 4); line(ser(rf.C), "#9ec9ff", 4);
   g.font = "18px Georgia"; g.fillStyle = "#ffb347"; g.fillText("target", X(0, 150), Y1(tg.C[Math.round(150 / PK_DT)]) - 10); g.fillStyle = "#9ec9ff"; g.fillText("cerebellum", X(0, 130), Y1(rf.C[Math.round(130 / PK_DT)]) + 26);
   // right: SUVR over time vs true DVR
   const vals = curve.map(c => c[1]).concat([dvr, 1]), lo = Math.min(...vals) - 0.05, hi = Math.max(...vals) + 0.05, Y2 = v => H - 50 - (v - lo) / (hi - lo) * (H - 110);
-  axes(half, "SUVR over time", () => {}, () => {});
+  axes(half, "SUVR · 2 min moving window", () => {}, () => {});
   g.fillStyle = "#ffb34722"; g.fillRect(X(half, a), 40, X(half, b) - X(half, a), H - 90);
   line([[X(half, 0), Y2(dvr)], [X(half, PK_T), Y2(dvr)]], "#ddd", 2, [10, 8]);
   line(curve.map(([t, v]) => [X(half, t), Y2(v)]), "#ffb347", 4);
-  g.fillStyle = "#ddd"; g.font = "18px Georgia"; g.fillText(`true DVR ${dvr.toFixed(2)}`, X(half, 4), Y2(dvr) - 8);
-  g.fillStyle = "#888"; [lo, hi].forEach(v => g.fillText(v.toFixed(2), half + 4, Y2(v) + 6)); [0, 60, 120, 180].forEach(t => { const l = t === 180 ? "180 min" : t; g.fillText(l, X(0, t) - 8, H - 24); g.fillText(l, X(half, t) - 8, H - 24); });
+  g.fillStyle = "#ddd"; g.font = "18px Georgia"; g.fillText(`model DVR ${dvr.toFixed(2)}`, X(half, 4), Y2(dvr) - 8);
+  g.fillStyle = "#888"; [lo, hi].forEach(v => g.fillText(v.toFixed(2), half + 4, Y2(v) + 6)); [0, 60, 120, 180, 210].forEach(t => { const l = t === 210 ? "210 min" : t; const tickOffset = t === 210 ? 44 : 8; g.fillText(l, X(0, t) - tickOffset, H - 24); g.fillText(l, X(half, t) - tickOffset, H - 24); });
+  drawScanCursor(g, X, half, H);
 }
+// Acquisition cursor does not change window metrics.
+function drawScanCursor(g, X, half, H) {
+  const t = +$("pkTime").value;
+  g.strokeStyle = "#fff9"; g.lineWidth = 2; g.beginPath();
+  for (const panel of [0, half]) {
+    g.moveTo(X(panel, t), 40); g.lineTo(X(panel, t), H - 50);
+  }
+  g.stroke();
+}
+function stopScan() {
+  clearInterval(pkTimer); pkTimer = null; $("pkPlay").textContent = "Play scan";
+}
+function openRegistry() {
+  stopScan();
+  if (!$("registryFrame").hasAttribute("src")) $("registryFrame").src = "./blackbox/off-target.html";
+  if (!$("registry").open) $("registry").showModal();
+}
+$("registryFrame").addEventListener("load", () => {
+  $("registryFrame").contentDocument?.addEventListener("keydown", event => {
+    if (event.key === "Escape") $("registry").close();
+  });
+});
+$("pkRegistry").onclick = openRegistry;
+$("petBtn").onclick = () => { hideMenu(); openPK(); };
+$("pkTime").oninput = () => pkRun();
+$("pkPlay").onclick = () => {
+  if (pkTimer !== null) return stopScan();
+  if (!pkRecord) return;
+  if (+$("pkTime").value >= PK_T) $("pkTime").value = 0;
+  $("pkPlay").textContent = "Pause scan";
+  pkTimer = setInterval(() => {
+    $("pkTime").value = Math.min(PK_T, +$("pkTime").value + 1);
+    pkRun();
+    if (+$("pkTime").value === PK_T) stopScan();
+  }, 80);
+};
+$("pkExport").onclick = () => {
+  if (!pkRecord) return;
+  const blob = new Blob([JSON.stringify(pkRecord, null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url; link.download = "black-box-kinetic-run.json"; link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+};
 function openPK() { $("pk").style.display = "block"; if (!pkBase) pkReset(); else pkRun(); }
 ["pkG", "pkR"].forEach(id => $(id).onchange = pkReset); ["pkB", "pkF"].forEach(id => $(id).oninput = () => pkRun()); $("pkW").onchange = () => pkRun();
-["pkK1", "pkk2", "pkk3", "pkk4"].forEach(id => $(id).onchange = () => pkRun(true)); $("pkX").onclick = () => $("pk").style.display = "none";
+pkIds.forEach(id => $(id).onchange = () => pkRun(id));
+["pkVb", "pkParent", "pkVascular"].forEach(id => $(id).onchange = () => pkRun());
+$("pkX").onclick = () => { stopScan(); $("pk").style.display = "none"; };
 const PK_ABOUT = "Tau PET in brief. A tau tracer (here flortaucipir) is injected; after 80–100 minutes its signal in a region is divided by the signal in cerebellar cortex, which has little tau. That ratio, the SUVR, tracks tau tangles but is not a direct count: in Alzheimer's it keeps rising for hours, it shifts with blood flow, it depends on the region and reference chosen, and it cannot tell which cells or which molecular form of tau carry the signal. Open Tau-PET → Kinetics simulator to see why, with rate constants measured by Barret et al. (J Nucl Med 2017). Staging: in the 2024 Alzheimer's Association criteria tau PET defines biological stages A–D by how far uptake has spread (none, medial temporal, moderate neocortical, high neocortical).";
 
 // ---- partial volume: show the template at a coarser voxel size (block average) ----
@@ -452,6 +563,12 @@ function slider(label, min, max, step, val, fn) { const r = document.createEleme
   i.oninput = () => fn(+i.value); i.onclick = e => e.stopPropagation(); r.append(label, i); return r; }
 function buildMenu() {
   menu.innerHTML = "";
+  if (!nv?.volumes?.length) {
+    menu.append(item("Kinetics simulator (flortaucipir)", openPK),
+      item("Off-target evidence registry", openRegistry),
+      item("Classic model", () => location.href = "blackbox-classic.html"));
+    return;
+  }
   menu.append(
     item("View", null, { sub: [item("1D profile", () => setView("1D"), { on: viewMode === "1D" }),
       item("2D", null, { on: viewMode === "2D", sub: ["multi", "axial", "coronal", "sagittal"].map(s => item(s === "multi" ? "4-up" : s, () => setView("2D", s), { on: viewMode === "2D" && sliceMode === s })) }),
@@ -461,13 +578,13 @@ function buildMenu() {
       item("Anatomy only", () => { layer = "none"; applyLayer(); }, { on: layer === "none" }),
       item("Digital twin (made-up data)", () => setTwin(twP), { on: layer === "twin" }), hr(),
       slider("Stage", 0, 6, 1, stage, v => { stage = v; applyLayer(); toast(STAGES[v]); }), slider("Opacity", 0, 1, 0.05, opacity, v => { opacity = v; applyLayer(); })] }),
-    item("Tools", null, { sub: [item(nv.opts.drawingEnabled ? "Stop drawing" : "Draw ROI", () => { const on = !nv.opts.drawingEnabled; nv.setDrawingEnabled(on); nv.setPenValue(1, false); toast(on ? "Drawing: left-drag to paint" : `ROI ${roiVolume().toLocaleString()} mm³`); }),
+    item("Tools", null, { sub: [item(nv?.opts.drawingEnabled ? "Stop drawing" : "Draw ROI", () => { const on = !nv.opts.drawingEnabled; nv.setDrawingEnabled(on); nv.setPenValue(1, false); toast(on ? "Drawing: left-drag to paint" : `ROI ${roiVolume().toLocaleString()} mm³`); }),
       item("Filled pen", () => { nv.setDrawingEnabled(true); nv.setPenValue(1, true); toast("Filled pen on"); }), item("Undo stroke", () => nv.drawUndo()), item("Clear ROI", () => nv.closeDrawing()),
       item(`ROI volume: ${roiVolume().toLocaleString()} mm³`, null),
       item("Save ROI (.nii.gz)", async () => { try { await nv.saveImage({ filename: "roi.nii.gz", isSaveDrawing: true }); } catch { nv.saveImage("roi.nii.gz", true); } }), hr(),
       item(tractsOn ? "Hide DTI tracts" : "Show DTI tracts (HCP atlas)", toggleTracts), item("About tractography accuracy", () => answer(TRACT_NOTE)), hr(),
       slider("Voxel size (mm)", 1, 8, 1, voxMM, v => setVoxel(v)), item("What is partial volume?", () => answer(PV_ABOUT))] }),
-    item("Tau-PET", null, { sub: [item("Kinetics simulator (flortaucipir)", openPK), item("What tau PET measures", () => answer(PK_ABOUT))] }),
+    item("Tau-PET", null, { sub: [item("Kinetics simulator (flortaucipir)", openPK), item("Off-target evidence registry", openRegistry), item("What tau PET measures", () => answer(PK_ABOUT))] }),
     item("Learn", null, { sub: LEARN.map(([t, u]) => item(t + " ↗", () => window.open(u, "_blank", "noopener"))) }),
     item("Twin", null, { sub: [item("Show twin layer", () => setTwin(twP), { on: layer === "twin" }),
       slider("Person", 0, 299, 1, twP, v => setTwin(v)), slider("Year", 0, 12, 0.05, twYear, v => { twYear = v; if (twFit) applyLayer(); }),

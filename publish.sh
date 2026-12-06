@@ -11,6 +11,8 @@ for f in assets/ask.js; do
   [ -f "$f" ] && cp "$f" "public/$f" || echo "optional, not found (AI guide uses built-in notes): $f"
 done
 cp models/blackbox.html models/blackbox-classic.html models/blackbox-classic.sb3 public/models/
+mkdir -p public/models/blackbox
+cp models/blackbox/*.mjs models/blackbox/*.json models/blackbox/off-target.html public/models/blackbox/
 cp models/data/twin.json public/models/data/
 cp models/data/city.json public/models/data/
 cp models/concourse.html public/models/

@@ -1,0 +1,133 @@
+{
+  "version": "2.0.0",
+  "tracer": "18F-flortaucipir",
+  "group": "AD",
+  "units": {
+    "time": "min",
+    "activity": "relative",
+    "K1": "mL/cm3/min",
+    "rates": "1/min",
+    "vt": "mL/cm3"
+  },
+  "target": {
+    "atlas": {
+      "id": "lt",
+      "label": "Lateral temporal",
+      "parcellation": "Barret2017-Hammers-aggregate",
+      "space": "unmapped",
+      "parcel_ids": [],
+      "axis": null,
+      "coordinate_mm": null
+    },
+    "rates": {
+      "K1": 0.24,
+      "k2": 0.05755395683453237,
+      "k3": 0.026400000000000003,
+      "k4": 0.02,
+      "vb": 0.05
+    },
+    "rate_origin": "table_2_derived"
+  },
+  "reference": {
+    "atlas": {
+      "id": "cb",
+      "label": "Cerebellar cortex",
+      "parcellation": "Barret2017-Hammers-aggregate",
+      "space": "unmapped",
+      "parcel_ids": [],
+      "axis": null,
+      "coordinate_mm": null
+    },
+    "rates": {
+      "K1": 0.29,
+      "k2": 0.07859078590785908,
+      "k3": 0.01674,
+      "k4": 0.027,
+      "vb": 0.05
+    },
+    "rate_origin": "table_2_derived"
+  },
+  "input": {
+    "kind": "synthetic_feng",
+    "parent90": 0.173,
+    "floor": 0.1,
+    "terminal": 0.005,
+    "vascular": "total_plasma_proxy",
+    "delay_min": 0
+  },
+  "solver": {
+    "method": "RK4",
+    "step_min": 0.05,
+    "end_min": 210
+  },
+  "assumptions": {
+    "noise": "none",
+    "pvc": "none",
+    "harmonization": "none",
+    "coupling": "independent"
+  },
+  "selected_window_index": 0,
+  "metrics": {
+    "windows": [
+      {
+        "start_min": 80,
+        "end_min": 100,
+        "suvr": 1.6957131592642807
+      },
+      {
+        "start_min": 110,
+        "end_min": 130,
+        "suvr": 1.9494734886854497
+      },
+      {
+        "start_min": 160,
+        "end_min": 180,
+        "suvr": 2.2735056319276064
+      }
+    ],
+    "vt_target": 9.6744,
+    "vt_reference": 5.9778,
+    "dvr": 1.6183880357322091,
+    "dvr_minus_one": 0.6183880357322091,
+    "k3_over_k4": 1.32
+  },
+  "provenance": {
+    "sources": [
+      {
+        "id": "barret",
+        "title": "Barret et al. 2017, Table 2 and Figure 3",
+        "url": "https://doi.org/10.2967/jnumed.116.182881"
+      },
+      {
+        "id": "feng",
+        "title": "Feng et al. 1993, parametric input shape",
+        "url": "https://doi.org/10.1016/0020-7101(93)90049-C"
+      }
+    ],
+    "claims": [
+      {
+        "id": "anchor",
+        "text": "Study mean parent plasma fraction at 90 min: 0.173 (SD 0.070, n=16).",
+        "status": "measured_summary",
+        "source_ids": [
+          "barret"
+        ]
+      },
+      {
+        "id": "input",
+        "text": "Scenario uses a Feng-shaped synthetic plasma curve and the declared vascular proxy.",
+        "status": "synthetic_assumption",
+        "source_ids": [
+          "feng",
+          "barret"
+        ]
+      },
+      {
+        "id": "output",
+        "text": "Window estimates and distribution volumes are deterministic scenario outputs.",
+        "status": "model_output",
+        "source_ids": []
+      }
+    ]
+  }
+}

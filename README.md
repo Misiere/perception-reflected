@@ -43,3 +43,7 @@ The Pages deployment serves `public/` with `functions/` and the `AI` binding in
 ## Concourse Cell District
 
 Concourse includes a live walkable Cell District with instrument-driven experiments, cell interiors, receptor pockets, and a 1:1 binding assay workbench. Use the gate in Cells and Genes or the Cell District button. Drag to look; WASD moves, J/L and I/K also rotate the camera. See `_build/cell-lab/README.md` for controls, model limits, and checks.
+
+## Black Box
+
+See [_build/blackbox/README.md](_build/blackbox/README.md) for the kinetic and spatial contracts, sources, validation suite, and deployment layout.

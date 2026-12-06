@@ -1,0 +1,466 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Black Box kinetic run record",
+  "$defs": {
+    "BrainAtlasEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "label",
+        "parcellation",
+        "space",
+        "parcel_ids",
+        "axis",
+        "coordinate_mm"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parcellation": {
+          "type": "string",
+          "minLength": 1
+        },
+        "space": {
+          "type": "string",
+          "minLength": 1
+        },
+        "parcel_ids": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "minItems": 0
+        },
+        "axis": {
+          "enum": [
+            null,
+            "RAS+"
+          ]
+        },
+        "coordinate_mm": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "items": {
+                "type": "number"
+              },
+              "minItems": 3,
+              "maxItems": 3
+            }
+          ]
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "space": {
+                "const": "unmapped"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "parcel_ids": {
+                "maxItems": 0
+              },
+              "coordinate_mm": {
+                "const": null
+              },
+              "axis": {
+                "const": null
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "parcel_ids": {
+                "minItems": 1,
+                "uniqueItems": true
+              },
+              "axis": {
+                "const": "RAS+"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "Rates": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "K1",
+        "k2",
+        "k3",
+        "k4",
+        "vb"
+      ],
+      "properties": {
+        "K1": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "k2": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "k3": {
+          "type": "number",
+          "minimum": 0
+        },
+        "k4": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "vb": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 1
+        }
+      }
+    },
+    "Region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "atlas",
+        "rates",
+        "rate_origin"
+      ],
+      "properties": {
+        "atlas": {
+          "$ref": "#/$defs/BrainAtlasEntry"
+        },
+        "rates": {
+          "$ref": "#/$defs/Rates"
+        },
+        "rate_origin": {
+          "enum": [
+            "table_2_derived",
+            "user_edited",
+            "scenario_scaled"
+          ]
+        }
+      }
+    },
+    "Window": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start_min",
+        "end_min",
+        "suvr"
+      ],
+      "properties": {
+        "start_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 210
+        },
+        "end_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 210
+        },
+        "suvr": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "Source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "title",
+        "url"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        }
+      }
+    },
+    "Claim": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "text",
+        "status",
+        "source_ids"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "enum": [
+            "measured_summary",
+            "synthetic_assumption",
+            "model_output"
+          ]
+        },
+        "source_ids": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        }
+      }
+    }
+  },
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "version",
+    "tracer",
+    "group",
+    "units",
+    "target",
+    "reference",
+    "input",
+    "solver",
+    "assumptions",
+    "selected_window_index",
+    "metrics",
+    "provenance"
+  ],
+  "properties": {
+    "version": {
+      "const": "2.0.0"
+    },
+    "tracer": {
+      "const": "18F-flortaucipir"
+    },
+    "group": {
+      "enum": [
+        "AD",
+        "AHV",
+        "YHV"
+      ]
+    },
+    "units": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "time",
+        "activity",
+        "K1",
+        "rates",
+        "vt"
+      ],
+      "properties": {
+        "time": {
+          "const": "min"
+        },
+        "activity": {
+          "const": "relative"
+        },
+        "K1": {
+          "const": "mL/cm3/min"
+        },
+        "rates": {
+          "const": "1/min"
+        },
+        "vt": {
+          "const": "mL/cm3"
+        }
+      }
+    },
+    "target": {
+      "$ref": "#/$defs/Region"
+    },
+    "reference": {
+      "$ref": "#/$defs/Region"
+    },
+    "input": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "parent90",
+        "floor",
+        "terminal",
+        "vascular",
+        "delay_min"
+      ],
+      "properties": {
+        "kind": {
+          "const": "synthetic_feng"
+        },
+        "parent90": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "floor": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 1
+        },
+        "terminal": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 0.1191
+        },
+        "vascular": {
+          "enum": [
+            "legacy_parent_proxy",
+            "total_plasma_proxy"
+          ]
+        },
+        "delay_min": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 5
+        }
+      }
+    },
+    "solver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "method",
+        "step_min",
+        "end_min"
+      ],
+      "properties": {
+        "method": {
+          "const": "RK4"
+        },
+        "step_min": {
+          "const": 0.05
+        },
+        "end_min": {
+          "const": 210
+        }
+      }
+    },
+    "assumptions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "noise",
+        "pvc",
+        "harmonization",
+        "coupling"
+      ],
+      "properties": {
+        "noise": {
+          "const": "none"
+        },
+        "pvc": {
+          "const": "none"
+        },
+        "harmonization": {
+          "const": "none"
+        },
+        "coupling": {
+          "const": "independent"
+        }
+      }
+    },
+    "selected_window_index": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2
+    },
+    "metrics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "windows",
+        "vt_target",
+        "vt_reference",
+        "dvr",
+        "dvr_minus_one",
+        "k3_over_k4"
+      ],
+      "properties": {
+        "windows": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Window"
+          },
+          "minItems": 3,
+          "maxItems": 3
+        },
+        "vt_target": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "vt_reference": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "dvr": {
+          "type": "number",
+          "exclusiveMinimum": 0
+        },
+        "dvr_minus_one": {
+          "type": "number",
+          "exclusiveMinimum": -1
+        },
+        "k3_over_k4": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sources",
+        "claims"
+      ],
+      "properties": {
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Source"
+          },
+          "minItems": 1
+        },
+        "claims": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Claim"
+          },
+          "minItems": 1
+        }
+      }
+    }
+  }
+}

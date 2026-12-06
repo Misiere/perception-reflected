@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tau PET Off-Target Evidence &amp; Harmonization Registry</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: #333; font: 14px/1.45 "Helvetica Neue", Helvetica, Arial, sans-serif; }
+[hidden] { display: none !important; }
+.container { max-width: 1170px; margin: 0 auto; padding: 0 15px; }
+.masthead { background: #f8f8f8; border-top: 4px solid #2c3e50; border-bottom: 1px solid #e7e7e7; padding: 15px 0; }
+h1 { color: #2c3e50; font-size: 25px; line-height: 1.2; margin: 0 0 5px; font-weight: 500; }
+h2 { font-weight: 500; font-size: 20px; margin: 0 0 12px; }
+h3 { font-size: 15px; margin: 0; }
+p { margin: 0 0 9px; }
+a, .link { color: #286090; }
+a:hover, .link:hover { text-decoration: underline; }
+a:focus, button:focus, input:focus, select:focus { outline: 2px solid #337ab7; outline-offset: 2px; }
+code, pre, .mono { font-family: "Courier New", Courier, monospace; }
+.muted { color: #595959; }
+.notice { background: #edf4f8; border: 1px solid #b8cfdf; border-left: 4px solid #337ab7; padding: 10px 13px; margin: 17px 0; }
+.notice strong { display: block; color: #2c3e50; }
+.nav-tabs { padding: 0; margin: 0 0 15px; border-bottom: 1px solid #ddd; }
+.nav-tabs button { display: inline-block; margin: 0 2px -1px 0; padding: 8px 12px; border: 1px solid transparent; background: transparent; color: #286090; }
+.nav-tabs button:hover { background: #eee; }
+.nav-tabs button[aria-selected="true"] { color: #333; background: white; border-color: #ddd #ddd #fff; }
+.panel { border: 1px solid #ddd; margin-bottom: 14px; }
+.panel-heading { background: #f5f5f5; border-bottom: 1px solid #ddd; padding: 8px 11px; color: #2c3e50; }
+.panel-body { padding: 10px 11px; }
+.label { display: inline-block; padding: 2px 5px; border-radius: 2px; font-size: 12px; font-weight: bold; vertical-align: baseline; }
+.label-default { background: #595959; color: #fff; }
+.label-info { background: #d9edf7; color: #245269; }
+.label-warning { background: #fcf8e3; color: #704700; border: 1px solid #e9dba5; }
+.table-wrap { overflow-x: auto; margin-bottom: 8px; }
+.table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.table th, .table td { border: 1px solid #ddd; padding: 6px 7px; text-align: left; vertical-align: top; }
+.table thead th { background: #edf0f3; color: #2c3e50; }
+.table tbody tr.stripe, .striped tbody tr:nth-child(odd) { background: #f9f9f9; }
+.table-hover tbody tr.record:hover { background: #edf4f8; }
+.table .detail { background: #f4f7fa; }
+.registry { min-width: 1070px; }
+.matrix { min-width: 690px; }
+.calibration { min-width: 920px; }
+.table th button { font-weight: bold; color: inherit; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: .55; }
+.control, .btn { background: white; border: 1px solid #bdbdbd; border-radius: 2px; color: #333; padding: 4px 7px; }
+.btn:hover:not(:disabled) { background: #eee; }
+.link { padding: 0; border: 0; background: transparent; text-align: left; }
+.filters label, .pager label { display: inline-block; margin: 0 12px 6px 0; }
+.filters label span { display: block; font-weight: bold; font-size: 12px; }
+.filters input { width: 215px; }
+.filters .btn { margin-bottom: 6px; }
+.pager { padding: 6px 0; }
+.pager button, .pager output { margin-right: 6px; }
+.pager output { display: inline-block; }
+.record { cursor: pointer; }
+.nowrap { white-space: nowrap; }
+.detail pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.detail summary { cursor: pointer; margin: 7px 0; }
+dt { font-weight: bold; }
+dd { margin: 0 0 7px; }
+ol { padding-left: 23px; }
+li { margin-bottom: 6px; }
+footer { border-top: 1px solid #ddd; color: #595959; padding: 11px 0 18px; margin-top: 18px; font-size: 12px; }
+@media (max-width: 620px) {
+  h1 { font-size: 21px; }
+  .nav-tabs button { font-size: 13px; padding: 7px 8px; }
+}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="container">
+    <h1>Tau PET Off-Target Evidence &amp; Harmonization Registry</h1>
+    <span class="mono muted">v0.1.0-alpha</span>
+  </div>
+</header>
+<main class="container">
+  <div class="notice">
+    <strong>Research question</strong>
+    When does off-target uptake materially change agreement between tracers after standard calibration?
+  </div>
+
+  <nav class="nav-tabs" role="tablist" aria-label="Registry views">
+    <button type="button" role="tab" id="tab-evidence" aria-controls="evidence" aria-selected="true">Evidence Registry</button>
+    <button type="button" role="tab" id="tab-claims" aria-controls="claims" aria-selected="false" tabindex="-1">Linked Mechanism Claims</button>
+    <button type="button" role="tab" id="tab-comparison" aria-controls="comparison" aria-selected="false" tabindex="-1">Cross-Tracer Comparison</button>
+    <button type="button" role="tab" id="tab-calibration" aria-controls="calibration" aria-selected="false" tabindex="-1">Calibration &amp; Validation</button>
+  </nav>
+
+  <section id="evidence" role="tabpanel" aria-labelledby="tab-evidence">
+    <div class="panel panel-default">
+      <h3 class="panel-heading">Filter evidence records</h3>
+      <form class="panel-body filters" id="filters">
+        <label><span>Tracer</span><select class="control" id="tracer"></select></label>
+        <label><span>Endpoint metric</span><select class="control" id="metric"></select></label>
+        <label><span>PVC status</span><select class="control" id="pvc"></select></label>
+        <label><span>Search records</span><input class="control" id="query" type="search" placeholder="ID, region, protocol or source"></label>
+        <button class="btn" type="reset">Clear filters</button>
+      </form>
+    </div>
+    <p class="muted" id="registry-help">Each row reports one result under one protocol. Select a record ID to inspect its metadata. PVC means partial-volume correction.</p>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Evidence records table">
+      <table class="table table-bordered table-condensed table-hover registry" aria-describedby="registry-help">
+        <thead><tr id="evidence-head"></tr></thead>
+        <tbody id="evidence-body"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <label>Rows per page
+        <select class="control" id="page-size"><option>5</option><option>10</option><option>25</option></select>
+      </label>
+      <button type="button" class="btn" id="previous">Previous</button>
+      <output id="results" aria-live="polite"></output>
+      <button type="button" class="btn" id="next">Next</button>
+    </div>
+  </section>
+
+  <section id="claims" role="tabpanel" aria-labelledby="tab-claims" hidden>
+    <h2>Linked Mechanism Claims</h2>
+    <label>Claim <select class="control" id="claim-filter"></select></label>
+    <div id="claim-list" style="margin-top: 12px"></div>
+  </section>
+
+  <section id="comparison" role="tabpanel" aria-labelledby="tab-comparison" hidden>
+    <h2>Source-Linked Cross-Tracer Comparison</h2>
+    <div class="table-wrap" tabindex="0" role="region" aria-label="Cross-tracer comparison table">
+      <table class="table table-bordered table-condensed striped matrix" id="comparison-table"></table>
+    </div>
+  </section>
+
+  <section id="calibration" role="tabpanel" aria-labelledby="tab-calibration" hidden>
+    <div class="panel panel-default">
+      <h3 class="panel-heading">A. Published calibration applicability</h3>
+      <div class="panel-body">
+        <p><code>x</code> denotes SUVR from the specified tracer, uptake window, target ROI and reference region. The equations return regional CenTauR units (CTR) or global amyloid Centiloids (CL), as indicated.</p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Published calibration equations">
+          <table class="table table-bordered table-condensed striped calibration" id="calibration-table"></table>
+        </div>
+        <ol>
+          <li><strong>Level A.</strong> Apply the published CenTauR equation directly only with the matched tracer, standard window, published target and reference masks, and the SPM12/MCALT Standard Method. The standard target measurement uses the native-space ROI intersected with the gray-plus-white-matter mask at probability <code>≥ 0.5</code>.</li>
+          <li><strong>Level B.</strong> A changed window, reference mask, or PVC pipeline requires a validated bridge to standard SUVR before applying the published coefficients. Fit it on separate development data spanning the intended burden range. Check anatomical correspondence, approximate linearity and <code>R² &gt; 0.7</code> per the published framework. Inspect residuals and verify performance on independent data. Freeze the coefficients before accessing the evaluation set.</li>
+          <li><strong>Exploratory ROIs.</strong> Regions without defensible anatomical correspondence to a standard ROI are ineligible for published CenTauR conversion. Use a separately defined development-set calibration and report its output in local units.</li>
+          <li><strong>Centiloid.</strong> The listed PiB equation applies to the Level 1 method. Other amyloid tracers and nonstandard pipelines require a validated bridge. Use amyloid Centiloids for stratification in this study.</li>
+        </ol>
+        <p><a target="_blank" rel="noopener noreferrer" href="https://gaain.org/centaur-project">GAAIN CenTauR masks and pipeline</a></p>
+      </div>
+    </div>
+    <div class="panel panel-default">
+      <h3 class="panel-heading">B. Prespecified paired-tracer validation study</h3>
+      <div class="panel-body">
+        <p>Individual-level imaging access <span class="label label-warning mono">UNVERIFIED</span>. Published paired cohorts establish feasibility. <a target="_blank" rel="noopener noreferrer" href="https://pubmed.ncbi.nlm.nih.gov/33863821/">Direct human comparison</a></p>
+        <ol>
+          <li><strong>Calibration.</strong> Use same-participant flortaucipir and MK-6240 scans with recorded interscan interval, reconstruction, effective resolution, structural MRI and masks. Prespecify gap and QC rules. Partition by participant before preprocessing that learns from data. Apply eligible published CenTauR equations and freeze development-only bridges for modified pipelines. Use Centiloid solely for amyloid stratification.</li>
+          <li><strong>Intervention.</strong> Compare (A) the standard pipeline, (B) geometric transfer matrix PVC with the standard partition, and (C) the same PVC with explicit source masks for choroid plexus, meninges and sinuses where segmentable. Use the same paired participants across arms. Examine numerator and denominator SUV separately and use the insular cortex, after verifying distance from source masks, as a spatial control for local spill-in. This control can still show denominator-driven SUVR shifts. Simulate known target and reference activity while sweeping spatial resolution, registration offsets, source uptake and segmentation erosion/dilation.</li>
+          <li><strong>Primary endpoint.</strong> In the standard Mesial Temporal ROI, compute <code>|ΔCTR| = |CTR<sub>FTP</sub> − CTR<sub>MK</sub>|</code> per participant and arm, where each CTR is that tracer’s calibrated score. Compare mean <code>|ΔCTR|</code> in C versus B on held-out pairs and report A as the standard comparator. Bootstrap participants, retaining both scans and all arms together, for a paired 95% CI on the mean improvement. If a bridge fails eligibility, report the relevant arm as unevaluable on this endpoint.</li>
+          <li><strong>Decision and external validation.</strong> Fix the minimum worthwhile improvement and maximum acceptable repeatability loss from independent test–retest data before opening the test set. Require the lower 95% CI for improvement to exceed that margin and check signed bias, low-signal noise, repeatability and simulated recovery. Evaluate secondary ROIs with multiplicity control. Repeat at an independent held-out site when available. Add scanner adjustment only if the design has sufficient overlap to estimate scanner effects separately from tracer and cohort. Freeze eligible adjustments on development data and report aliased effects as unidentifiable.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    Design references
+    <a target="_blank" rel="noopener noreferrer" href="https://ccsm.uth.edu/CRISPRoffT/">CRISPRoffT</a> ·
+    <a target="_blank" rel="noopener noreferrer" href="https://www.nimh.nih.gov/research/research-funded-by-nimh/therapeutics/cns-radiotracer-table">NIMH CNS Radiotracer Table</a> ·
+    <a target="_blank" rel="noopener noreferrer" href="https://doi.org/10.1002/alz.71886">CenTauR Standard Method</a>
+  </footer>
+</main>
+
+<script>
+const data = {
+  tracers: { thk: "[18F]THK5351", ftp: "[18F]flortaucipir", mk: "[18F]MK-6240" },
+  cohorts: {
+    ng: "Human, 5 MCI / 2 AD / 1 PSP",
+    lee: "Human, Harvard Aging Brain Study",
+    sim: "Human PET–informed scanner simulation"
+  },
+  sources: {
+    ng: { name: "Ng et al., 2017", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5374697/" },
+    mao: { name: "Flortaucipir MAO study, 2022", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9399028/" },
+    lee: { name: "Lee et al., 2018", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC5957532/" },
+    mk: { name: "MK-6240 extracerebral uptake study", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12247575/" },
+    ctr: { name: "Moscoso Rial et al., 2026", url: "https://doi.org/10.1002/alz.71886" },
+    cl: { name: "Klunk et al., 2015", url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC4300247/" },
+    pair: { name: "Gogola et al., direct human comparison", url: "https://pubmed.ncbi.nlm.nih.gov/33863821/" }
+  },
+  protocols: {
+    block: {
+      method: "Paired baseline and post-selegiline static PET",
+      window: "50–70 min post-injection", reference: "N/A for SUV. Companion SUVR used cerebellar cortex.",
+      pvc: "Unspecified", details: "Body-weight and injected-activity normalized SUV. Follow-up PET performed after oral selegiline."
+    },
+    assay: {
+      method: "Competition autoradiography, mild wash",
+      window: "N/A", reference: "N/A", pvc: "N/A",
+      details: "Tau NFT-negative human control temporal cortex sections. Measured displacement of radiolabeled flortaucipir by MAO-B inhibitors deprenyl and safinamide. The bound applies to inhibitor concentration in this assay."
+    },
+    gtm: {
+      method: "Static PET with FreeSurfer ROIs",
+      window: "80–100 min post-injection", reference: "Cerebellar gray matter", pvc: "Applied",
+      details: "Geometric transfer matrix PVC. The source also reports non-PVC analyses."
+    },
+    sorteo: {
+      method: "SORTEO simulation informed by human PET",
+      window: "Human source acquisition 70–90 min post-injection",
+      reference: "Inferior cerebellar gray matter for derived SUVR", pvc: "Uncorrected",
+      details: "Single-scanner simulation informed by 433 human scans. The listed correlations are across six simulated uptake scenarios, not across 433 people."
+    }
+  },
+  records: [
+    {
+      id: "REC-001", tracer: "thk", cohort: "ng", n: "8 participants", sourceROI: "Regional brain ROIs",
+      affected: "None / Direct", protocol: "block", metric: "% blockade",
+      result: { operator: "range", lower: 36.7, upper: 51.8, units: "%", statistic: "Range of mean regional SUV reductions" },
+      source: "ng", locator: "Figs. 1–2; Results", claim: "CLAIM-01",
+      interpretation: "The range spans region means. It is neither a participant range nor a confidence interval. Thalamus and basal ganglia showed 51.8% and 51.4% reduction, respectively."
+    },
+    {
+      id: "REC-002", tracer: "thk", cohort: "ng", n: "8 participants", sourceROI: "Cerebellar cortex",
+      affected: "None / Direct", protocol: "block", metric: "% blockade",
+      result: { operator: "=", value: 41.6, units: "%", statistic: "Mean SUV reduction; uncertainty not extracted" },
+      source: "ng", locator: "Fig. 2; Results", claim: "CLAIM-01",
+      interpretation: "The measured endpoint is SUV change in tissue that served as the companion SUVR reference. Reference uptake changes can obscure effects on the target SUV."
+    },
+    {
+      id: "REC-003", tracer: "ftp", cohort: "Human post-mortem control tissue", n: "Donor n not specified for this bound",
+      sourceROI: "Temporal cortex", affected: "None / Direct", protocol: "assay", metric: "IC50",
+      result: { operator: ">=", value: 10, units: "µM", statistic: "Lower bound; no exact IC50 assigned" },
+      source: "mao", locator: "Fig. 2B", claim: "CLAIM-02",
+      interpretation: "Weak MAO-B inhibitor displacement under these assay conditions. The result does not identify the source of in vivo basal-ganglia retention."
+    },
+    {
+      id: "REC-004", tracer: "ftp", cohort: "lee", n: "147 total; 23 in this reported subgroup",
+      sourceROI: "Choroid plexus", affected: "None / Direct", protocol: "gtm", metric: "SUVR",
+      result: { operator: "range", lower: 0.87, upper: 4.18, units: "SUVR", statistic: "Reported range, Black/African American subgroup" },
+      source: "lee", locator: "Fig. 2; Results, regional comparisons", claim: "CLAIM-03",
+      interpretation: "Direct regional retention. The observed range is subgroup-specific and carries no molecular attribution."
+    },
+    {
+      id: "REC-005", tracer: "ftp", cohort: "lee", n: "147 participants",
+      sourceROI: "Choroid plexus", affected: "Hippocampus", protocol: "gtm", metric: "SUVR",
+      result: { operator: "<", value: "10⁻¹⁴", units: "", statistic: "p-value for positive plexus–hippocampus SUVR association", prefix: "p" },
+      source: "lee", locator: "Table 3; Fig. 3", claim: "CLAIM-03",
+      interpretation: "The reported association is consistent with spill-in. Its p-value gives no estimate of the fraction of hippocampal uptake attributable to contamination."
+    },
+    {
+      id: "REC-006", tracer: "mk", cohort: "sim", n: "6 simulated uptake scenarios",
+      sourceROI: "Sinus compartment, including ethmoid sinus", affected: "Temporal cortex ROI (entorhinal cortex)",
+      protocol: "sorteo", metric: "SUV",
+      result: { operator: "=", value: 0.97, units: "", statistic: "Pearson r, sinus SUV vs. change in entorhinal SUV" },
+      source: "mk", locator: "Table 5; Fig. 10b", claim: "CLAIM-04",
+      interpretation: "Sinus spill-in raises the numerator. With reference uptake held fixed it increases entorhinal SUVR. Concurrent reference contamination can alter the net result."
+    },
+    {
+      id: "REC-007", tracer: "mk", cohort: "sim", n: "6 simulated uptake scenarios",
+      sourceROI: "Meninges", affected: "Inferior cerebellar gray matter reference ROI",
+      protocol: "sorteo", metric: "SUV",
+      result: { operator: "=", value: 0.99, units: "", statistic: "Pearson r, meningeal SUV vs. change in reference SUV" },
+      source: "mk", locator: "Table 5; Figs. 9, 10a", claim: "CLAIM-04",
+      interpretation: "Meningeal spill-in raises the denominator. With target uptake held fixed it decreases SUVR."
+    }
+  ],
+  claims: [
+    {
+      id: "CLAIM-01", status: "Resolved", tone: "info", source: "MAO-B",
+      statement: "MAO-B contributes to the in vivo retention of THK5351.",
+      support: ["REC-001", "REC-002"], limits: ["REC-002"],
+      impact: "Strong human blocking evidence. The reference itself showed substantial blockade, limiting interpretation of reference-normalized changes. Reduced SUV does not quantify an invariant molecular binding fraction."
+    },
+    {
+      id: "CLAIM-02", status: "Unresolved / Contested", tone: "warning", source: "MAO-B as a proposed contributor",
+      statement: "MAO-B has been proposed as a source of regional flortaucipir retention.",
+      support: [], limits: ["REC-003"],
+      impact: "Weak competition in control temporal cortex limits the attribution. Basal-ganglia retention alone cannot assign the binding substrate, and this assay does not directly measure basal-ganglia binding."
+    },
+    {
+      id: "CLAIM-03", status: "Anatomical Spill-in", tone: "info", source: "Choroid plexus adjacent to hippocampus",
+      statement: "Flortaucipir activity in the choroid plexus can contaminate hippocampal PET quantification.",
+      support: ["REC-004", "REC-005"], limits: ["REC-005"],
+      impact: "Inspect hippocampal measurements for contamination even though the molecular substrate of plexus uptake remains unresolved. The observational association does not isolate partial-volume effects from covariation in biological uptake."
+    },
+    {
+      id: "CLAIM-04", status: "Anatomical Spill-in", tone: "info", source: "Meninges and sinus compartments",
+      statement: "Extracerebral MK-6240 activity can contaminate the temporal numerator and cerebellar denominator.",
+      support: ["REC-006", "REC-007"], limits: ["REC-006", "REC-007"],
+      impact: "The effects can oppose each other. The reported magnitudes come from scanner-specific simulations and depend on resolution, geometry, source activity and processing."
+    }
+  ],
+  roiNames: ["Meta Temporal", "Universal", "Mesial Temporal", "Temporoparietal", "Frontal"],
+  centaur: [
+    { id: "ftp", window: "80–100", coefficients: [["101.61","122.2"],["103.91","123.54"],["118.26","134.57"],["99.84","119.27"],["128.97","146.64"]] },
+    { id: "mk", window: "90–110", coefficients: [["42.47","43.07"],["44.39","43.13"],["47.31","40.64"],["42.11","42.43"],["56.46","48.88"]] },
+    { id: "[18F]PI-2620", window: "45–75", coefficients: [["97.25","108.68"],["98.9","105.7"],["115.87","121.61"],["94.09","100.56"],["101.44","99.73"]] },
+    { id: "[18F]RO948", window: "70–90", coefficients: [["77.38","91.19"],["78.86","92.49"],["86.23","91.88"],["76.26","92.49"],["107.87","119.12"]] },
+    { id: "[18F]GTP-1", window: "60–90", coefficients: [["125.09","147.33"],["132.08","149.97"],["152.49","165.87"],["125.49","144.13"],["150.99","159.01"]] }
+  ]
+};
+
+/* In-scope equations are indexed by tracer and published ROI order. */
+const calibrationEntries = data.centaur.slice(0, 2);
+const $ = (id) => document.getElementById(id);
+const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character]);
+const recordById = new Map(data.records.map((record) => [record.id, record]));
+const filters = ["tracer", "metric", "pvc"];
+const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
+const expanded = new Set();
+const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
+let page = 0;
+let sortIndex = 0;
+let sortDirection = 1;
+
+function sourceLink(key, locator = "") {
+  const source = data.sources[key];
+  return `<a target="_blank" rel="noopener noreferrer" href="${source.url}">${escapeHtml(source.name)}${locator ? `, ${escapeHtml(locator)}` : ""}</a>`;
+}
+
+function jumpButton(kind, id) {
+  return `<button type="button" class="link mono nowrap" data-${kind}="${escapeHtml(id)}">${escapeHtml(id)}</button>`;
+}
+
+function setOptions(select, allLabel, entries) {
+  select.replaceChildren(new Option(allLabel, ""), ...entries.map(([value, label]) => new Option(label, value)));
+}
+
+function selectTab(id, focus = false) {
+  tabs.forEach((tab) => {
+    const selected = tab.getAttribute("aria-controls") === id;
+    tab.setAttribute("aria-selected", String(selected));
+    tab.tabIndex = selected ? 0 : -1;
+    $(tab.getAttribute("aria-controls")).hidden = !selected;
+    if (selected && focus) tab.focus();
+  });
+}
+
+function outcome(result) {
+  const units = result.units ? ` ${result.units}` : "";
+  if (result.operator === "range") return `${result.lower}–${result.upper}${units}`;
+  const operator = { ">=": "≥", "<": "<", "=": "=" }[result.operator];
+  return `${result.prefix ? `${result.prefix} ` : ""}${operator === "=" ? "" : `${operator} `}${result.value}${units}`;
+}
+
+data.records.forEach((record) => {
+  record.protocol = data.protocols[record.protocol];
+  record.cohort = data.cohorts[record.cohort] || record.cohort;
+  record.displayValue = outcome(record.result);
+  record.searchText = [
+    JSON.stringify(record), data.tracers[record.tracer],
+    data.sources[record.source].name, record.displayValue
+  ].join(" ").toLowerCase();
+});
+
+const columns = [
+  ["Record ID", (r) => r.id],
+  ["Tracer", (r) => data.tracers[r.tracer]],
+  ["Species & Cohort", (r) => r.cohort],
+  ["Source Tissue / ROI", (r) => r.sourceROI],
+  ["Affected ROI", (r) => r.affected],
+  ["Method & Protocol", (r) => r.protocol.method],
+  ["Endpoint & Value", (r) => `${r.metric} ${r.displayValue}`],
+  ["Source Locator", (r) => `${data.sources[r.source].name} ${r.locator}`],
+  ["Linked Claim ID", (r) => r.claim]
+];
+
+function matchingRecords() {
+  const [tracer, metric, pvc] = filters.map((id) => $(id).value);
+  const terms = $("query").value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+  const key = columns[sortIndex][1];
+  return data.records.filter((r) =>
+    (!tracer || r.tracer === tracer) &&
+    (!metric || r.metric === metric) &&
+    (!pvc || r.protocol.pvc === pvc) &&
+    terms.every((term) => r.searchText.includes(term))
+  ).sort((left, right) => sortDirection * collator.compare(key(left), key(right)));
+}
+
+function recordMarkup(r) {
+  const open = expanded.has(r.id);
+  const { searchText, displayValue, ...raw } = r;
+  const metadata = { ...raw, tracer: data.tracers[r.tracer], citation: data.sources[r.source] };
+  return `<tr class="record" data-row="${r.id}">
+    <td><button class="link mono nowrap" type="button" data-expand="${r.id}" aria-expanded="${open}" aria-controls="detail-${r.id}">${open ? "−" : "+"} ${r.id}</button></td>
+    <td class="mono">${escapeHtml(data.tracers[r.tracer])}</td>
+    <td>${escapeHtml(r.cohort)}<br><span class="mono">n · ${escapeHtml(r.n)}</span></td>
+    <td>${escapeHtml(r.sourceROI)}</td>
+    <td>${escapeHtml(r.affected)}</td>
+    <td>${escapeHtml(r.protocol.method)}<br>
+      <span class="mono">${escapeHtml(r.protocol.window)}</span><br>
+      Ref. ${escapeHtml(r.protocol.reference)}<br>PVC ${escapeHtml(r.protocol.pvc)}</td>
+    <td><strong class="mono">${escapeHtml(r.metric)} · ${escapeHtml(displayValue)}</strong><br>${escapeHtml(r.result.statistic)}</td>
+    <td>${sourceLink(r.source, r.locator)}</td>
+    <td>${jumpButton("claim", r.claim)}</td>
+  </tr>
+  <tr class="detail" id="detail-${r.id}" ${open ? "" : "hidden"}>
+    <td colspan="${columns.length}">
+      <p><strong>Protocol.</strong> ${escapeHtml(r.protocol.details)}</p>
+      <p><strong>Interpretation.</strong> ${escapeHtml(r.interpretation)}</p>
+      <details><summary>Full record JSON</summary><pre>${escapeHtml(JSON.stringify(metadata, null, 2))}</pre></details>
+    </td>
+  </tr>`;
+}
+
+function renderEvidence() {
+  const matches = matchingRecords();
+  const size = Number($("page-size").value);
+  const pageCount = Math.max(1, Math.ceil(matches.length / size));
+  page = Math.min(page, pageCount - 1);
+  const start = page * size;
+  const visible = matches.slice(start, start + size);
+
+  columns.forEach((_, index) => {
+    const header = $("evidence-head").children[index];
+    const active = index === sortIndex;
+    if (active) header.setAttribute("aria-sort", sortDirection === 1 ? "ascending" : "descending");
+    else header.removeAttribute("aria-sort");
+    header.querySelector("span").textContent = active ? (sortDirection === 1 ? " ▲" : " ▼") : "";
+  });
+
+  $("evidence-body").innerHTML = visible.length ? visible.map(recordMarkup).join("") :
+    `<tr><td colspan="${columns.length}">No records match the current filters.</td></tr>`;
+  $("evidence-body").querySelectorAll(".record").forEach((row, index) => row.classList.toggle("stripe", index % 2 === 0));
+  $("results").textContent = matches.length
+    ? `${start + 1}–${start + visible.length} of ${matches.length} records`
+    : "0 records";
+  $("previous").disabled = page === 0;
+  $("next").disabled = page >= pageCount - 1;
+}
+
+function toggleRecord(id) {
+  const opening = !expanded.has(id);
+  if (opening) expanded.add(id);
+  else expanded.delete(id);
+  $(`detail-${id}`).hidden = !opening;
+  const button = document.querySelector(`[data-expand="${id}"]`);
+  button.setAttribute("aria-expanded", String(opening));
+  button.textContent = `${opening ? "−" : "+"} ${id}`;
+}
+
+function renderClaims() {
+  const selected = $("claim-filter").value;
+  const recordLinks = (ids) => ids.length
+    ? ids.map((id) => jumpButton("record", id)).join(" · ")
+    : "None in this release";
+  $("claim-list").innerHTML = data.claims.filter((claim) => !selected || selected === claim.id).map((claim) =>
+    `<article class="panel panel-default" id="${claim.id}">
+      <h3 class="panel-heading"><code>${claim.id}</code> <span class="label label-${claim.tone}">${escapeHtml(claim.status)}</span></h3>
+      <dl class="panel-body">
+        <dt>Claim statement</dt><dd>${escapeHtml(claim.statement)}</dd>
+        <dt>Proposed off-target source</dt><dd>${escapeHtml(claim.source)}</dd>
+        <dt>Supporting record IDs</dt><dd>${recordLinks(claim.support)}</dd>
+        <dt>Conflicting / limiting record IDs</dt><dd>${recordLinks(claim.limits)}</dd>
+        <dt>Quantification impact</dt><dd>${escapeHtml(claim.impact)}</dd>
+      </dl>
+    </article>`).join("");
+}
+
+function buildComparison() {
+  const rows = [
+    ["Primary target or design intent", "AD-type aggregated tau, including paired helical filament tau",
+      "AD-type aggregated tau, including paired helical filament tau", "Developed for tau imaging. In vivo retention has a substantial MAO-B component."],
+    ["Known or suspected off-target sites",
+      `Choroid plexus and striatum. Basal-ganglia substrate unresolved. ${jumpButton("claim","CLAIM-02")} · ${sourceLink("pair")}`,
+      `Meninges and sinus compartments. ${jumpButton("claim","CLAIM-04")} · ${sourceLink("mk")}`,
+      `MAO-B-associated signal in multiple regions. ${jumpButton("claim","CLAIM-01")}`],
+    ["Reference-region vulnerability",
+      `CenTauR uses inferior cerebellar gray matter. Use the specified mask. ${sourceLink("ctr","§2.1.3")}`,
+      `Meningeal activity can spill into inferior cerebellar gray matter. ${jumpButton("record","REC-007")}`,
+      `Cerebellar cortex SUV fell 41.6% after selegiline. ${jumpButton("record","REC-002")}`],
+    ["Uptake window", "<code>80–100 min</code> CenTauR standard",
+      `<code>90–110 min</code> CenTauR standard. The comparison study used <code>70–90 min</code>. ${sourceLink("pair")}`,
+      `<code>50–70 min</code> in the blocking study. ${sourceLink("ng","Methods")}`],
+    ["Spill-in and SUVR direction",
+      `Plexus spill-in can raise hippocampal numerator. ${jumpButton("record","REC-005")}`,
+      `Sinus spill-in can raise temporal numerator. Meningeal spill-in can raise cerebellar denominator, lowering SUVR. ${jumpButton("record","REC-006")} · ${jumpButton("record","REC-007")}`,
+      "Blockade altered both target and reference SUVs. The direction of SUVR change depends on their relative change."],
+    ["Published CenTauR equations",
+      `<button class="link" type="button" data-calibration="ftp">Five standard ROI equations</button> · ${sourceLink("ctr","Table 1")}`,
+      `<button class="link" type="button" data-calibration="mk">Five standard ROI equations</button> · ${sourceLink("ctr","Table 1")}`,
+      "No equation for THK5351 in the cited CenTauR table."]
+  ];
+  $("comparison-table").innerHTML = `<thead><tr><th scope="col">Characteristic</th>${
+    ["ftp","mk","thk"].map((id) => `<th scope="col"><code>${data.tracers[id]}</code></th>`).join("")
+  }</tr></thead><tbody>${rows.map(([label, ...cells]) => `<tr><th scope="row">${label}</th>${
+    cells.map((cell) => `<td>${cell}</td>`).join("")
+  }</tr>`).join("")}</tbody>`;
+}
+
+function buildCalibration() {
+  const tauRows = calibrationEntries.map((entry) => `<tr id="cal-${entry.id}" tabindex="-1">
+    <th scope="row">CenTauR · <code>${data.tracers[entry.id]}</code></th>
+    <td>${entry.coefficients.map(([slope, intercept], i) =>
+      `${data.roiNames[i]} <code class="nowrap">${slope} × x − ${intercept}</code>`).join("<br>")}</td>
+    <td>Standard inferior cerebellar gray matter</td>
+    <td class="mono nowrap">${entry.window} min</td>
+    <td>Level A Standard Method or eligible Level B bridge. ${sourceLink("ctr","Table 1; §§2.1, 3.2")}</td>
+  </tr>`);
+  const amyloidRow = `<tr>
+    <th scope="row">Centiloid · <code>[11C]PiB</code></th>
+    <td>Standard global cortical target (CTX)<br><code>100 × (x − 1.009) / 1.067</code></td>
+    <td>Whole cerebellum (WC)</td><td class="mono nowrap">50–70 min</td>
+    <td>Standard PiB Level 1 pipeline. ${sourceLink("cl","Table 1; Eq. 1.3b")}</td>
+  </tr>`;
+  $("calibration-table").innerHTML = `<thead><tr>
+    <th scope="col">Scale / eligible tracer</th><th scope="col">Required target ROI and equation</th>
+    <th scope="col">Reference region</th><th scope="col">Post-injection window</th>
+    <th scope="col">Eligibility and source</th>
+  </tr></thead><tbody>${tauRows.join("")}${amyloidRow}</tbody>`;
+}
+
+function resetFilters() {
+  filters.forEach((id) => { $(id).value = ""; });
+  $("query").value = "";
+  page = 0;
+}
+
+function openRecord(id) {
+  if (!recordById.has(id)) return;
+  resetFilters();
+  sortIndex = 0;
+  sortDirection = 1;
+  $("query").value = id;
+  expanded.add(id);
+  selectTab("evidence");
+  renderEvidence();
+  document.querySelector(`[data-expand="${id}"]`).focus();
+}
+
+const options = (values) => Array.from(new Set(values)).sort(collator.compare).map((value) => [value, value]);
+setOptions($("tracer"), "All tracers", Object.entries(data.tracers).sort((a, b) => collator.compare(a[1], b[1])));
+setOptions($("metric"), "All endpoints", options(data.records.map((r) => r.metric)));
+setOptions($("pvc"), "All statuses", options(data.records.map((r) => r.protocol.pvc)));
+setOptions($("claim-filter"), "All claims", data.claims.map((c) => [c.id, c.id]));
+
+$("evidence-head").innerHTML = columns.map(([label], index) =>
+  `<th scope="col"><button class="link" type="button" data-sort="${index}">${escapeHtml(label)}<span aria-hidden="true"></span></button></th>`
+).join("");
+
+tabs.forEach((tab, index) => {
+  tab.addEventListener("click", () => selectTab(tab.getAttribute("aria-controls")));
+  tab.addEventListener("keydown", (event) => {
+    const targets = {
+      ArrowLeft: (index + tabs.length - 1) % tabs.length,
+      ArrowRight: (index + 1) % tabs.length,
+      Home: 0,
+      End: tabs.length - 1
+    };
+    if (!Object.prototype.hasOwnProperty.call(targets, event.key)) return;
+    event.preventDefault();
+    selectTab(tabs[targets[event.key]].getAttribute("aria-controls"), true);
+  });
+});
+
+$("filters").addEventListener("submit", (event) => event.preventDefault());
+$("filters").addEventListener("reset", (event) => {
+  event.preventDefault();
+  resetFilters();
+  renderEvidence();
+});
+[...filters, "page-size"].forEach((id) => $(id).addEventListener("change", () => {
+  page = 0;
+  renderEvidence();
+}));
+$("query").addEventListener("input", () => {
+  page = 0;
+  renderEvidence();
+});
+$("claim-filter").addEventListener("change", renderClaims);
+$("previous").addEventListener("click", () => { page -= 1; renderEvidence(); });
+$("next").addEventListener("click", () => { page += 1; renderEvidence(); });
+
+document.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (button) {
+    const { sort, expand, claim, record, calibration } = button.dataset;
+    if (sort !== undefined) {
+      const index = Number(sort);
+      sortDirection = sortIndex === index ? -sortDirection : 1;
+      sortIndex = index;
+      page = 0;
+      renderEvidence();
+    }
+    if (expand) toggleRecord(expand);
+    if (claim) {
+      $("claim-filter").value = claim;
+      renderClaims();
+      selectTab("claims");
+      $("claim-filter").focus();
+    }
+    if (record) openRecord(record);
+    if (calibration) {
+      selectTab("calibration");
+      $(`cal-${calibration}`).focus();
+    }
+  } else if (!event.target.closest("a")) {
+    const row = event.target.closest("[data-row]");
+    if (row && !window.getSelection().toString()) toggleRecord(row.dataset.row);
+  }
+});
+
+buildComparison();
+buildCalibration();
+renderClaims();
+renderEvidence();
+</script>
+</body>
+</html>
